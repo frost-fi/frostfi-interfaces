@@ -41,6 +41,28 @@ module clmm_pool::lp_burn {
         ctx: &mut sui::tx_context::TxContext
     ): BurnedPosition { abort 0 }
 
+    /// [YS-44] Creates a pool with the coin's `PoolCreationCap` and burns its first position in one call, so the
+    /// liquidity is locked from the first trade. `burn_position` can't do this: it needs the pool, which isn't
+    /// available until the next transaction, because creating a pool shares it. Returns the fee-earning proof and any
+    /// unused coin.
+    public fun create_pool_and_burn<CoinTypeA, CoinTypeB>(
+        pools: &mut clmm_pool::factory::Pools,
+        global_config: &clmm_pool::config::GlobalConfig,
+        cap: &clmm_pool::factory::PoolCreationCap,
+        tick_spacing: u32,
+        initialize_sqrt_price: u128,
+        url: std::string::String,
+        tick_lower: u32,
+        tick_upper: u32,
+        coin_a: sui::coin::Coin<CoinTypeA>,
+        coin_b: sui::coin::Coin<CoinTypeB>,
+        amount_a: u64,
+        amount_b: u64,
+        fix_amount_a: bool,
+        clock: &sui::clock::Clock,
+        ctx: &mut sui::tx_context::TxContext
+    ): (BurnedPosition, sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeB>) { abort 0 }
+
     /// Collects the burned position's swap fees to the caller (the holder of the BurnedPosition).
     public fun collect_fee<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
