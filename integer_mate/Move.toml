@@ -1,0 +1,6 @@
+[package]
+name = "integer_mate"
+edition = "2024"
+
+[addresses]
+integer_mate = "0x0"

@@ -1,0 +1,6 @@
+[package]
+name = "move_stl"
+edition = "2024"
+
+[addresses]
+move_stl = "0x0"

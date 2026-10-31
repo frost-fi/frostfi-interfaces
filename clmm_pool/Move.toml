@@ -1,0 +1,12 @@
+[package]
+name = "clmm_pool"
+edition = "2024"
+
+[addresses]
+clmm_pool = "0x0"
+
+[dependencies.move_stl]
+local = "../move_stl"
+
+[dependencies.integer_mate]
+local = "../integer_mate"

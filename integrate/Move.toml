@@ -1,0 +1,15 @@
+[package]
+name = "integrate"
+edition = "2024"
+
+[addresses]
+integrate = "0x0"
+
+[dependencies.move_stl]
+local = "../move_stl"
+
+[dependencies.integer_mate]
+local = "../integer_mate"
+
+[dependencies.clmm_pool]
+local = "../clmm_pool"

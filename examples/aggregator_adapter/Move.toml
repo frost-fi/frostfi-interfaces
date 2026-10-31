@@ -1,0 +1,18 @@
+[package]
+name = "aggregator_adapter"
+edition = "2024"
+
+[addresses]
+aggregator_adapter = "0x0"
+
+[dependencies.clmm_pool]
+local = "../../clmm_pool"
+
+[dependencies.integrate]
+local = "../../integrate"
+
+[dependencies.integer_mate]
+local = "../../integer_mate"
+
+[dependencies.move_stl]
+local = "../../move_stl"
