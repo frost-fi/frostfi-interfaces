@@ -2,11 +2,11 @@
 ///
 /// The launchpad reserves the coin first: it mints the coin's PoolCreationCap with `lock = true` when the coin launches,
 /// so nobody else can create a pool for it. `graduate` then creates the pool at the final price and burns its position
-/// in the same call.
+/// in the same call. Pool creation is permissioned, so it also needs the PoolCreatorCap YetiSwap gave the launchpad.
 module launchpad_migrator::migrator;
 
 use clmm_pool::config::GlobalConfig;
-use clmm_pool::factory::{PoolCreationCap, Pools};
+use clmm_pool::factory::{PoolCreationCap, PoolCreatorCap, Pools};
 use clmm_pool::lp_burn;
 use std::string;
 use sui::clock::Clock;
@@ -16,6 +16,7 @@ use sui::coin::Coin;
 public fun graduate<A, B>(
     pools: &mut Pools,
     config: &GlobalConfig,
+    creator: &PoolCreatorCap,
     cap: &PoolCreationCap,
     tick_spacing: u32,
     sqrt_price: u128,
@@ -29,8 +30,8 @@ public fun graduate<A, B>(
 ) {
     let amount_a = coin_a.value();
     let amount_b = coin_b.value();
-    let (burned, left_a, left_b) = lp_burn::create_pool_and_burn(
-        pools, config, cap, tick_spacing, sqrt_price, string::utf8(b""),
+    let (burned, left_a, left_b) = lp_burn::create_pool_and_burn_by_creator(
+        pools, config, creator, cap, tick_spacing, sqrt_price, string::utf8(b""),
         tick_lower, tick_upper, coin_a, coin_b, amount_a, amount_b, true, clock, ctx,
     );
     transfer::public_transfer(burned, fee_recipient);

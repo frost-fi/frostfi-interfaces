@@ -62,4 +62,40 @@ module integrate::pool_creator {
         clock: &sui::clock::Clock,
         ctx: &mut TxContext
     ) { abort 0 }
+
+    /// [YS-45] Same as `create_pool`, authorized by a PoolCreatorCap (works while creation is permissioned).
+    public fun create_pool_by_creator<CoinTypeA, CoinTypeB>(
+        global_config: &clmm_pool::config::GlobalConfig,
+        pools: &mut clmm_pool::factory::Pools,
+        creator: &clmm_pool::factory::PoolCreatorCap,
+        tick_spacing: u32,
+        initialize_sqrt_price: u128,
+        url: std::string::String,
+        tick_lower: u32,
+        tick_upper: u32,
+        coin_a: &mut sui::coin::Coin<CoinTypeA>,
+        coin_b: &mut sui::coin::Coin<CoinTypeB>,
+        fix_amount_a: bool,
+        clock: &sui::clock::Clock,
+        ctx: &mut TxContext
+    ) { abort 0 }
+
+    /// [YS-45] Same as `create_pool_with_cap`, authorized by a PoolCreatorCap (works while creation is
+    /// permissioned).
+    public fun create_pool_with_cap_by_creator<CoinTypeA, CoinTypeB>(
+        global_config: &clmm_pool::config::GlobalConfig,
+        pools: &mut clmm_pool::factory::Pools,
+        creator: &clmm_pool::factory::PoolCreatorCap,
+        cap: &clmm_pool::factory::PoolCreationCap,
+        tick_spacing: u32,
+        initialize_sqrt_price: u128,
+        url: std::string::String,
+        tick_lower: u32,
+        tick_upper: u32,
+        coin_a: &mut sui::coin::Coin<CoinTypeA>,
+        coin_b: &mut sui::coin::Coin<CoinTypeB>,
+        fix_amount_a: bool,
+        clock: &sui::clock::Clock,
+        ctx: &mut TxContext
+    ) { abort 0 }
 }

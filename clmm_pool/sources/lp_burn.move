@@ -44,10 +44,32 @@ module clmm_pool::lp_burn {
     /// [YS-44] Creates a pool with the coin's `PoolCreationCap` and burns its first position in one call, so the
     /// liquidity is locked from the first trade. `burn_position` can't do this: it needs the pool, which isn't
     /// available until the next transaction, because creating a pool shares it. Returns the fee-earning proof and any
-    /// unused coin.
+    /// unused coin. [YS-45] While creation is permissioned, only the pool manager can call this; PoolCreatorCap
+    /// holders use `create_pool_and_burn_by_creator`.
     public fun create_pool_and_burn<CoinTypeA, CoinTypeB>(
         pools: &mut clmm_pool::factory::Pools,
         global_config: &clmm_pool::config::GlobalConfig,
+        cap: &clmm_pool::factory::PoolCreationCap,
+        tick_spacing: u32,
+        initialize_sqrt_price: u128,
+        url: std::string::String,
+        tick_lower: u32,
+        tick_upper: u32,
+        coin_a: sui::coin::Coin<CoinTypeA>,
+        coin_b: sui::coin::Coin<CoinTypeB>,
+        amount_a: u64,
+        amount_b: u64,
+        fix_amount_a: bool,
+        clock: &sui::clock::Clock,
+        ctx: &mut sui::tx_context::TxContext
+    ): (BurnedPosition, sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeB>) { abort 0 }
+
+    /// [YS-45] Same as `create_pool_and_burn`, authorized by a PoolCreatorCap, so it works while creation is
+    /// permissioned. A launchpad's graduation call.
+    public fun create_pool_and_burn_by_creator<CoinTypeA, CoinTypeB>(
+        pools: &mut clmm_pool::factory::Pools,
+        global_config: &clmm_pool::config::GlobalConfig,
+        creator: &clmm_pool::factory::PoolCreatorCap,
         cap: &clmm_pool::factory::PoolCreationCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,

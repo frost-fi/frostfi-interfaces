@@ -32,6 +32,26 @@ module integrate::pool_script {
         ctx: &mut TxContext
     ) { abort 0 }
 
+    /// [YS-45] Same as `create_pool_with_liquidity`, authorized by a PoolCreatorCap (works while creation is
+    /// permissioned).
+    public fun create_pool_with_liquidity_by_creator<CoinTypeA, CoinTypeB>(
+        global_config: &clmm_pool::config::GlobalConfig,
+        pools: &mut clmm_pool::factory::Pools,
+        creator: &clmm_pool::factory::PoolCreatorCap,
+        tick_spacing: u32,
+        initialize_sqrt_price: u128,
+        url: std::string::String,
+        coin_a: sui::coin::Coin<CoinTypeA>,
+        coin_b: sui::coin::Coin<CoinTypeB>,
+        tick_lower: u32,
+        tick_upper: u32,
+        liquidity_amount_a: u64,
+        liquidity_amount_b: u64,
+        fix_amount_a: bool,
+        clock: &sui::clock::Clock,
+        ctx: &mut TxContext
+    ) { abort 0 }
+
     public fun open_position<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,
