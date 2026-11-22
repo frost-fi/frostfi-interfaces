@@ -55,8 +55,13 @@ module move_stl::linked_table {
 
     public fun remove<K: store + drop + copy, V: store>(table: &mut LinkedTable<K, V>, key: K): V { abort 0 }
 
-    public fun destroy_empty<K: store + copy + drop, V: store + drop>(table: LinkedTable<K, V>) { abort 0 }
+    /// Destroys an empty table. Values need not be droppable, since none are left.
+    public fun destroy_empty<K: store + copy + drop, V: store>(table: LinkedTable<K, V>) { abort 0 }
 
-    public fun drop<K: store + copy + drop, V: store>(table: LinkedTable<K, V>) { abort 0 }
+    /// Destroys a table and whatever it still holds, so the values must be droppable.
+    public fun drop<K: store + copy + drop, V: store + drop>(table: LinkedTable<K, V>) { abort 0 }
+
+    #[test_only]
+    public struct NoDrop has store { v: u64 }
 
 }

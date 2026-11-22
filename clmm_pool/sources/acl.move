@@ -15,6 +15,11 @@
 /// * 2: Protocol Fee Claim - Can claim protocol fees
 /// * 3: Partner Manager - Can manage partner-related settings
 /// * 4: Rewarder Manager - Can manage reward distribution settings
+/// * 5: Emergency Pause - Can raise the global emergency pause
+/// * 6: Emergency Unpause - Can lift the global emergency pause
+/// * 7: Fee Rate Manager - Can change per-pool swap fee rates
+/// 
+/// Bits 8 to 127 are undefined and are rejected by every setter.
 /// 
 /// Each role is represented by a bit in a 128-bit number (u128), where:
 /// * Role 0 corresponds to bit 0 (1 << 0)
@@ -52,15 +57,6 @@ module clmm_pool::acl {
         permission: u128,
     }
 
-    /// Creates a new ACL instance.
-    /// 
-    /// # Arguments
-    /// * `ctx` - Mutable reference to the transaction context
-    /// 
-    /// # Returns
-    /// A new ACL instance with an empty permissions table
-    public fun new(ctx: &mut sui::tx_context::TxContext): ACL { abort 0 }
-
     /// Returns the Pool Manager role constant
     public fun pool_manager_role(): u8 { abort 0 }
 
@@ -85,18 +81,12 @@ module clmm_pool::acl {
     /// Returns the Fee Rate Manager role constant
     public fun fee_rate_manager_role(): u8 { abort 0 }
 
-    /// Adds a role to a member's permission set.
-    /// 
-    /// # Arguments
-    /// * `acl` - Mutable reference to the ACL
-    /// * `member_addr` - Address of the member to add the role to
-    /// * `role` - Role to add (0-127)
-    /// 
-    /// # Aborts
-    /// * If the role is >= 128 (error code: EInvalidRole)
-    public fun add_role(acl: &mut ACL, member_addr: address, role: u8) { abort 0 }
+    /// Returns the bitmap of every defined role.
+    public fun all_roles(): u128 { abort 0 }
 
     /// Returns a vector of all members in the ACL with their addresses and permission bitmaps.
+    /// Not paginated: it reads one object per member, so it aborts past roughly 1,000 members.
+    /// Tooling for a larger list should page the table's dynamic fields over RPC.
     /// 
     /// # Arguments
     /// * `acl` - Reference to the ACL
@@ -104,6 +94,15 @@ module clmm_pool::acl {
     /// # Returns
     /// A vector of Member structs containing all members' addresses and their permission bitmaps
     public fun get_members(acl: &ACL): vector<Member> { abort 0 }
+
+    /// Returns how many members hold `role`. Reads one object per member, like `get_members`.
+    public fun role_holder_count(acl: &ACL, role: u8): u64 { abort 0 }
+
+    /// Returns a member's address.
+    public fun member_address(member: &Member): address { abort 0 }
+
+    /// Returns a member's permission bitmap.
+    public fun member_permission(member: &Member): u128 { abort 0 }
 
     /// Returns the permission bitmap for a specific member address.
     /// Returns 0 if the member is not found in the ACL.
@@ -127,34 +126,7 @@ module clmm_pool::acl {
     /// True if the member has the specified role, false otherwise
     /// 
     /// # Aborts
-    /// * If the role is >= 128 (error code: EInvalidRole)
+    /// * If the role is not a defined role (error code: EInvalidRole)
     public fun has_role(acl: &ACL, member_addr: address, role: u8): bool { abort 0 }
 
-    /// Removes a member and all their roles from the ACL.
-    /// 
-    /// # Arguments
-    /// * `acl` - Mutable reference to the ACL
-    /// * `member_addr` - Address of the member to remove
-    public fun remove_member(acl: &mut ACL, member_addr: address) { abort 0 }
-
-    /// Removes a specific role from a member's permission set.
-    /// 
-    /// # Arguments
-    /// * `acl` - Mutable reference to the ACL
-    /// * `member_addr` - Address of the member to remove the role from
-    /// * `role` - Role to remove (0-127)
-    /// 
-    /// # Aborts
-    /// * If the role is >= 128 (error code: EInvalidRole)
-    public fun remove_role(acl: &mut ACL, member_addr: address, role: u8) { abort 0 }
-
-    /// Sets all roles for a member using a permission bitmap.
-    /// If the member exists, their permissions are updated. If not, they are added with the specified permissions.
-    /// 
-    /// # Arguments
-    /// * `acl` - Mutable reference to the ACL
-    /// * `member_addr` - Address of the member to set roles for
-    /// * `permission` - Permission bitmap to set for the member
-    public fun set_roles(acl: &mut ACL, member_addr: address, permission: u128) { abort 0 }
 }
-

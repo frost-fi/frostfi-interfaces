@@ -34,8 +34,4 @@ module integer_mate::math_u128 {
 
     public fun add_check(num1: u128, num2: u128): bool { abort 0 }
 
-   public fun is_neg(n: u128): bool { abort 0 }
-
-    public fun greater_or_equal_overflowing(n1: u128, n2: u128): bool { abort 0 }
-
 }

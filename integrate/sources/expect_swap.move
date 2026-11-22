@@ -27,17 +27,16 @@ module integrate::expect_swap {
         amount_in: u256,
         amount_out: u256,
         fee_amount: u256,
-        ref_fee_amount: u256,
-        steps: u64,
     }
 
-    public struct ExpectSwapResultEvent has copy, drop, store {
+    public struct ExpectSwapResultEvent has copy, drop {
         data: ExpectSwapResult,
         current_sqrt_price: u128,
     }
 
     /// Simulates a swap of `amount` on `pool` without changing state (`a2b`: direction, `by_amount_in`: whether
-    /// `amount` is the input or the output). `is_exceed` is set when the pool runs out of liquidity first.
+    /// `amount` is the input or the output). `is_exceed` is set when the pool runs out of liquidity first, or when
+    /// the quote needs more than `MAX_SWAP_STEPS` steps; the amounts then cover only the part that was walked.
     public fun expect_swap<CoinTypeA, CoinTypeB>(
         pool: &clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,
         a2b: bool,
@@ -45,18 +44,7 @@ module integrate::expect_swap {
         amount: u64
     ): ExpectSwapResult { abort 0 }
 
-    /// [YS-20] Delegates to the core clmm_math::compute_swap_step. This module used to carry its own copy of the
-    /// step math, which had already drifted from the core (no minimum fee on exact-output steps), so quotes could
-    /// differ from executed swaps.
-    public fun compute_swap_step(
-        current_sqrt_price: u128,
-        target_sqrt_price: u128,
-        liquidity: u128,
-        amount: u64,
-        fee_rate: u64,
-        a2b: bool,
-        by_amount_in: bool
-    ): (u256, u256, u128, u256) { abort 0 }
+    public fun max_swap_steps(): u64 { abort 0 }
 
     public fun expect_swap_result_after_sqrt_price(result: &ExpectSwapResult): u128 { abort 0 }
 
@@ -65,6 +53,8 @@ module integrate::expect_swap {
     public fun expect_swap_result_amount_out(result: &ExpectSwapResult): u256 { abort 0 }
 
     public fun expect_swap_result_fee_amount(result: &ExpectSwapResult): u256 { abort 0 }
+
+    public fun expect_swap_result_fee_rate(result: &ExpectSwapResult): u64 { abort 0 }
 
     public fun expect_swap_result_is_exceed(result: &ExpectSwapResult): bool { abort 0 }
 

@@ -37,7 +37,7 @@ module integrate::pool_script {
     public fun create_pool_with_liquidity_by_creator<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pools: &mut clmm_pool::factory::Pools,
-        creator: &clmm_pool::factory::PoolCreatorCap,
+        creator: &mut clmm_pool::factory::PoolCreatorCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,
@@ -92,6 +92,7 @@ module integrate::pool_script {
 
     /// Opens a position and adds liquidity for a fixed amount of one coin (`amount_a` if `fix_amount_a`, else
     /// `amount_b`); the other amount is the maximum to spend.
+    /// [YS-49] `min_liquidity` is the least liquidity to accept: quote it at the current price, less slippage.
     public fun open_position_with_liquidity_by_fix_coin<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,
@@ -102,6 +103,7 @@ module integrate::pool_script {
         amount_a: u64,
         amount_b: u64,
         fix_amount_a: bool,
+        min_liquidity: u128,
         clock: &sui::clock::Clock,
         ctx: &mut TxContext
     ) { abort 0 }
@@ -117,6 +119,7 @@ module integrate::pool_script {
         amount_a: u64,
         amount_b: u64,
         fix_amount_a: bool,
+        min_liquidity: u128,
         clock: &sui::clock::Clock,
         ctx: &mut TxContext
     ): clmm_pool::position::Position { abort 0 }
@@ -134,6 +137,8 @@ module integrate::pool_script {
         ctx: &mut TxContext
     ) { abort 0 }
 
+    /// Adds liquidity for a fixed amount of one coin; the other amount is the maximum to spend.
+    /// [YS-49] `min_liquidity` is the least liquidity to accept: quote it at the current price, less slippage.
     public fun add_liquidity_by_fix_coin<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,
@@ -143,6 +148,7 @@ module integrate::pool_script {
         amount_a: u64,
         amount_b: u64,
         fix_amount_a: bool,
+        min_liquidity: u128,
         clock: &sui::clock::Clock,
         ctx: &mut TxContext
     ) { abort 0 }
@@ -256,6 +262,13 @@ module integrate::pool_script {
         ctx: &mut TxContext
     ) { abort 0 }
 
+    /// Removes the pool's last rewarder if it was never used (registered with the wrong coin type).
+    public fun remove_rewarder<CoinTypeA, CoinTypeB, RewardCoinType>(
+        global_config: &clmm_pool::config::GlobalConfig,
+        pool: &mut clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,
+        ctx: &mut TxContext
+    ) { abort 0 }
+
     /// Sets the emission rate (Q64.64 tokens per second) of an already funded rewarder.
     public fun update_rewarder_emission<CoinTypeA, CoinTypeB, RewardCoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -265,9 +278,12 @@ module integrate::pool_script {
         ctx: &mut TxContext
     ) { abort 0 }
 
-    /// Allocates `total_reward_amount` from the vault to the pool's rewarder and sets the emission rate so it is
-    /// distributed over `distribution_period_seconds`:
-    /// emissions_per_second = total_reward_amount * 2^64 / distribution_period_seconds (Q64.64).
+    /// Allocates `total_reward_amount` from the vault to the pool's rewarder and sets the emission rate so the
+    /// rewarder's whole budget is distributed over `distribution_period_seconds`:
+    /// emissions_per_second = budget / distribution_period_seconds (both Q64.64).
+    /// [YS-53] The budget is what was left from earlier funding plus this amount. The rate replaces the current one,
+    /// so nothing already allocated is left without a rate to emit it.
+    /// The period must be at least one day: the core requires the budget to cover a day of emission.
     public fun fund_rewarder_emission<CoinTypeA, CoinTypeB, RewardCoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,

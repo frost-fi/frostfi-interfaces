@@ -14,11 +14,15 @@ module integrate::router {
         target_sqrt_price_cd: u128,
     }
 
-    public struct CalculatedRouterSwapResultEvent has copy, drop, store {
+    public struct CalculatedRouterSwapResultEvent has copy, drop {
         data: CalculatedRouterSwapResult,
     }
 
     // [YS-33] Read-only: takes `&Pool` (was `&mut`, which needlessly write-locked two shared pools when called on-chain).
+    /// Quotes a two-hop swap (first `pool_ab`, then `pool_cd`) and emits a `CalculatedRouterSwapResultEvent`.
+    /// The pools must be different and the coin leaving the first hop must be the coin entering the second.
+    /// A route that cannot be quoted (not enough liquidity on a hop, or an amount above u64) emits a zeroed
+    /// result with `is_exceed = true`.
     public fun calculate_router_swap_result<CoinTypeA, CoinTypeB, CoinTypeC, CoinTypeD>(
         pool_ab: &clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,
         pool_cd: &clmm_pool::pool::Pool<CoinTypeC, CoinTypeD>,

@@ -53,6 +53,9 @@ module clmm_pool::rewarder {
         // explicit allocation, so `settle` (called on every swap / liquidity change) never touches the shared
         // RewarderGlobalVault.
         reward_budget: u128,
+        // Emission (Q64.64 tokens) that was due but too small to raise `growth_global` for the liquidity in
+        // range. It is added to the next settle, so settling often cannot hold emissions back.
+        emission_carry: u128,
     }
 
     /// Global vault for storing reward token balances.
@@ -105,6 +108,7 @@ module clmm_pool::rewarder {
     /// * `reward_type` - Type of the reward
     /// * `emission_rate` - Rate of reward emission
     public struct RewardBalanceDepletedEvent has copy, drop, store {
+        pool: sui::object::ID,
         reward_type: std::type_name::TypeName,
         emission_rate: u128,
     }
@@ -200,6 +204,9 @@ module clmm_pool::rewarder {
 
     /// Returns the remaining (not yet emitted) reward budget of a rewarder, in Q64.64.
     public fun reward_budget(rewarder: &Rewarder): u128 { abort 0 }
+
+    /// Returns the emission (Q64.64) carried over to the next settle.
+    public fun emission_carry(rewarder: &Rewarder): u128 { abort 0 }
 
     /// Gets the last update time from the manager.
     /// 

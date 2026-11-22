@@ -49,7 +49,7 @@ module clmm_pool::lp_burn {
     public fun create_pool_and_burn<CoinTypeA, CoinTypeB>(
         pools: &mut clmm_pool::factory::Pools,
         global_config: &clmm_pool::config::GlobalConfig,
-        cap: &clmm_pool::factory::PoolCreationCap,
+        cap: &mut clmm_pool::factory::PoolCreationCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,
@@ -69,8 +69,8 @@ module clmm_pool::lp_burn {
     public fun create_pool_and_burn_by_creator<CoinTypeA, CoinTypeB>(
         pools: &mut clmm_pool::factory::Pools,
         global_config: &clmm_pool::config::GlobalConfig,
-        creator: &clmm_pool::factory::PoolCreatorCap,
-        cap: &clmm_pool::factory::PoolCreationCap,
+        creator: &mut clmm_pool::factory::PoolCreatorCap,
+        cap: &mut clmm_pool::factory::PoolCreationCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,

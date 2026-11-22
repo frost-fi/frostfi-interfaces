@@ -42,8 +42,9 @@ module clmm_pool::pool {
     /// * `rewarder_manager` - Manager for reward distribution
     /// * `position_manager` - Manager for liquidity positions
     /// * `is_pause` - Whether the pool is paused. A paused pool blocks swaps, new positions, liquidity
-    ///   additions and rewarder configuration, but still lets LPs remove liquidity, collect fees/rewards and
-    ///   close positions. Use config::emergency_pause to halt everything.
+    ///   additions, registering a rewarder, and fee-rate and url changes. LPs can still remove liquidity,
+    ///   collect fees/rewards and close positions, and the rewarder manager can still change budgets and
+    ///   emissions. Use config::emergency_pause to halt everything.
     /// * `index` - Pool index in the system
     /// * `url` - URL for pool metadata
     public struct Pool<phantom CoinTypeA, phantom CoinTypeB> has store, key {
@@ -272,7 +273,7 @@ module clmm_pool::pool {
     /// # Fields
     /// * `pool` - ID of the pool
     /// * `rewarder_type` - Type of rewarder
-    /// * `emissions_per_second` - New emission rate
+    /// * `emissions_per_second` - New emission rate, in Q64.64 tokens per second (raw token units << 64)
     public struct UpdateEmissionEvent has copy, drop, store {
         pool: sui::object::ID,
         rewarder_type: std::type_name::TypeName,
@@ -293,6 +294,12 @@ module clmm_pool::pool {
     /// * `pool` - ID of the pool
     /// * `rewarder_type` - Type of rewarder added
     public struct AddRewarderEvent has copy, drop, store {
+        pool: sui::object::ID,
+        rewarder_type: std::type_name::TypeName,
+    }
+
+    /// Event emitted when an unused rewarder is removed from a pool.
+    public struct RemoveRewarderEvent has copy, drop {
         pool: sui::object::ID,
         rewarder_type: std::type_name::TypeName,
     }
@@ -364,7 +371,7 @@ module clmm_pool::pool {
     ): &clmm_pool::position::PositionInfo { abort 0 }
 
     /// Closes a position in the pool and emits a ClosePositionEvent.
-    /// This function can only be called if the pool is not paused.
+    /// Works while the pool is paused.
     ///
     /// # Arguments
     /// * `config` - The global configuration for the pool
@@ -372,7 +379,7 @@ module clmm_pool::pool {
     /// * `position` - The position to close
     ///
     /// # Aborts
-    /// If the pool is paused (error code: EPoolPaused)
+    /// If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     public fun close_position<CoinTypeA, CoinTypeB>(
         config: &clmm_pool::config::GlobalConfig,
         pool: &mut Pool<CoinTypeA, CoinTypeB>,
@@ -442,12 +449,12 @@ module clmm_pool::pool {
     ): clmm_pool::position::Position { abort 0 }
 
     /// Updates the emission rate for rewards in the pool.
-    /// This function can only be called by the rewarder manager role and if the pool is not paused.
+    /// This function can only be called by the rewarder manager role. Works while the pool is paused.
     ///
     /// # Arguments
     /// * `global_config` - The global configuration for the pool
     /// * `pool` - The pool to update emission for
-    /// * `emissions_per_second` - The new emission rate in tokens per second
+    /// * `emissions_per_second` - The new emission rate, in Q64.64 tokens per second (raw token units << 64)
     /// * `clock` - The system clock for timestamp tracking
     /// * `ctx` - Transaction context for sender verification
     ///
@@ -463,7 +470,7 @@ module clmm_pool::pool {
     ) { abort 0 }
 
     /// [YS-03] Allocates `amount` of RewardCoinType from the global vault's unallocated balance to this pool's
-    /// rewarder budget. Emission for this pool is capped by that budget, so swaps and liquidity changes never need
+    /// rewarder budget. Works while the pool is paused. Emission for this pool is capped by that budget, so swaps and liquidity changes never need
     /// the shared RewarderGlobalVault. Requires the rewarder manager role.
     public fun allocate_reward<CoinTypeA, CoinTypeB, RewardCoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -575,6 +582,9 @@ module clmm_pool::pool {
     /// * If the position is not valid for this pool
     /// [YS-38] Atomic, like `add_liquidity`: `amount_in` of the fixed coin is used and the other side is computed;
     /// both sides are bounded by `max_amount_a` / `max_amount_b`.
+    /// [YS-49] `min_liquidity` is the least liquidity the caller accepts for `amount_in`. Quote it at the current
+    /// price and take off the slippage tolerance. With 0, a price pushed past the range edge turns the add into a
+    /// one-sided deposit at that price. Aborts with ELiquidityBelowMinimum.
     public fun add_liquidity_fix_coin<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut Pool<CoinTypeA, CoinTypeB>,
@@ -585,6 +595,7 @@ module clmm_pool::pool {
         fix_amount_a: bool,
         max_amount_a: u64,
         max_amount_b: u64,
+        min_liquidity: u128,
         clock: &sui::clock::Clock
     ): (sui::balance::Balance<CoinTypeA>, sui::balance::Balance<CoinTypeB>) { abort 0 }
 
@@ -600,7 +611,7 @@ module clmm_pool::pool {
     public fun balances<CoinTypeA, CoinTypeB>(pool: &Pool<CoinTypeA, CoinTypeB>): (u64, u64) { abort 0 }
 
     /// Calculates and updates the fees earned by a position.
-    /// This function can only be called if the pool is not paused.
+    /// Works while the pool is paused.
     ///
     /// # Arguments
     /// * `global_config` - The global configuration for the pool
@@ -622,7 +633,7 @@ module clmm_pool::pool {
     ): (u64, u64) { abort 0 }
 
     /// Calculates and updates the rewards earned by a position for a specific reward token.
-    /// This function can only be called if the pool is not paused and the reward token exists.
+    /// Works while the pool is paused. The reward token must be registered on the pool.
     ///
     /// # Arguments
     /// * `global_config` - The global configuration for the pool
@@ -645,7 +656,7 @@ module clmm_pool::pool {
     ): u64 { abort 0 }
 
     /// Calculates and updates rewards for a specific position in the pool.
-    /// This function can only be called if the pool is not paused.
+    /// Works while the pool is paused.
     ///
     /// # Arguments
     /// * `global_config` - The global configuration for the pool
@@ -839,7 +850,7 @@ module clmm_pool::pool {
     /// * Balance of CoinTypeB collected as fees
     ///
     /// # Aborts
-    /// * If the pool is paused (error code: EPoolPaused)
+    /// * If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     /// * If the package version is invalid
     public fun collect_fee<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -869,7 +880,7 @@ module clmm_pool::pool {
     /// * Balance of CoinTypeB collected as protocol fees
     ///
     /// # Aborts
-    /// * If the pool is paused (error code: EPoolPaused)
+    /// * If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     /// * If the package version is invalid
     /// * If the caller does not have protocol fee claim role
     public fun collect_protocol_fee<CoinTypeA, CoinTypeB>(
@@ -898,7 +909,7 @@ module clmm_pool::pool {
     /// Balance of RewardCoinType collected as rewards
     ///
     /// # Aborts
-    /// * If the pool is paused (error code: EPoolPaused)
+    /// * If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     /// * If the package version is invalid
     /// * If the rewarder index is not found (error code: ERewarderIndexNotFound)
     public fun collect_reward<CoinTypeA, CoinTypeB, RewardCoinType>(
@@ -1128,6 +1139,15 @@ module clmm_pool::pool {
         ctx: &mut sui::tx_context::TxContext
     ) { abort 0 }
 
+    /// Removes a rewarder that was registered by mistake, freeing its slot. Only the pool's last rewarder can
+    /// be removed, and only if it was never used (no growth, no budget, no emission). Requires the rewarder
+    /// manager role. Works while the pool is paused.
+    public fun remove_rewarder<CoinTypeA, CoinTypeB, RewardCoinType>(
+        global_config: &clmm_pool::config::GlobalConfig,
+        pool: &mut Pool<CoinTypeA, CoinTypeB>,
+        ctx: &sui::tx_context::TxContext
+    ) { abort 0 }
+
     /// Returns whether the pool is currently paused.
     ///
     /// # Arguments
@@ -1137,7 +1157,7 @@ module clmm_pool::pool {
     /// True if the pool is paused, false otherwise
     public fun is_pause<CoinTypeA, CoinTypeB>(pool: &Pool<CoinTypeA, CoinTypeB>): bool { abort 0 }
 
-    /// Pauses the pool, preventing all operations except unpausing.
+    /// Pauses the pool: see the `is_pause` field of `Pool` for what a paused pool blocks and what it allows.
     /// This function can only be called by the pool manager role.
     ///
     /// # Arguments
@@ -1190,7 +1210,7 @@ module clmm_pool::pool {
     /// * Balance of token B to return
     ///
     /// # Aborts
-    /// * If the pool is paused (error code: EPoolPaused)
+    /// * If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     /// * If the liquidity amount is zero or negative (error code: EZeroLiquidity)
     public fun remove_liquidity<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -1355,7 +1375,7 @@ module clmm_pool::pool {
     /// * `ctx` - Mutable reference to transaction context for sender verification
     ///
     /// # Aborts
-    /// * If the pool is not paused (error code: 9223378204427812863)
+    /// * If the pool is not paused (error code: EPoolNotPaused)
     /// * If the caller does not have pool manager role
     /// * If the package version check fails
     public fun unpause<CoinTypeA, CoinTypeB>(
@@ -1364,7 +1384,8 @@ module clmm_pool::pool {
         ctx: &mut sui::tx_context::TxContext
     ) { abort 0 }
 
-    /// Updates the fee rate for the pool. This function can only be called by an account with pool manager role.
+    /// Updates the fee rate for the pool. This function can only be called by an account with the fee rate
+    /// manager role.
     /// The new fee rate must not exceed the maximum allowed fee rate.
     /// 
     /// # Arguments
@@ -1376,7 +1397,8 @@ module clmm_pool::pool {
     /// # Aborts
     /// * If the pool is paused (error code: EPoolPaused)
     /// * If the new fee rate exceeds the maximum allowed fee rate (error code: EInvalidFeeRate)
-    /// * If the caller does not have pool manager role
+    /// * If the new fee rate equals the current one (error code: EFeeRateUnchanged)
+    /// * If the caller does not have the fee rate manager role (error code: config::EFeeRateManagerRole)
     /// * If the package version check fails
     /// 
     /// # Events

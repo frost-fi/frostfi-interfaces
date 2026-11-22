@@ -54,9 +54,9 @@ module integrate::config_script {
         ctx: &mut TxContext
     ) { abort 0 }
 
+    /// Adds the default fee tiers. Authorisation is the fee-tier manager role checked by the core for the sender.
     public fun init_fee_tiers(
         global_config: &mut clmm_pool::config::GlobalConfig,
-        _admin_cap: &clmm_pool::config::AdminCap,
         ctx: &mut TxContext
     ) { abort 0 }
 

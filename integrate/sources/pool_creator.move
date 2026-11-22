@@ -35,14 +35,14 @@ module integrate::pool_creator {
     public fun lock_pool_creation<CoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
         pools: &mut clmm_pool::factory::Pools,
-        cap: &clmm_pool::factory::PoolCreationCap
+        cap: &mut clmm_pool::factory::PoolCreationCap
     ) { abort 0 }
 
     /// [YS-39] Unlocks pool creation for `CoinType` (requires its PoolCreationCap).
     public fun unlock_pool_creation<CoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
         pools: &mut clmm_pool::factory::Pools,
-        cap: &clmm_pool::factory::PoolCreationCap
+        cap: &mut clmm_pool::factory::PoolCreationCap
     ) { abort 0 }
 
     /// [YS-39] Same as `create_pool`, using the issuer's PoolCreationCap (required while the coin's pool creation
@@ -50,7 +50,7 @@ module integrate::pool_creator {
     public fun create_pool_with_cap<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pools: &mut clmm_pool::factory::Pools,
-        cap: &clmm_pool::factory::PoolCreationCap,
+        cap: &mut clmm_pool::factory::PoolCreationCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,
@@ -67,7 +67,7 @@ module integrate::pool_creator {
     public fun create_pool_by_creator<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pools: &mut clmm_pool::factory::Pools,
-        creator: &clmm_pool::factory::PoolCreatorCap,
+        creator: &mut clmm_pool::factory::PoolCreatorCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,
@@ -85,8 +85,8 @@ module integrate::pool_creator {
     public fun create_pool_with_cap_by_creator<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pools: &mut clmm_pool::factory::Pools,
-        creator: &clmm_pool::factory::PoolCreatorCap,
-        cap: &clmm_pool::factory::PoolCreationCap,
+        creator: &mut clmm_pool::factory::PoolCreatorCap,
+        cap: &mut clmm_pool::factory::PoolCreationCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,

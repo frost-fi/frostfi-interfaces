@@ -2,14 +2,4 @@
 #[allow(unused, lint(all))]
 module integrate::utils {
 
-    public fun send_coin<CoinType>(
-        coin: sui::coin::Coin<CoinType>,
-        recipient: address
-    ) { abort 0 }
-
-    /// [YS-25] Aborts with ERewardsNotCollected if the position still has uncollected reward tokens.
-    public fun assert_no_rewards_owed<CoinTypeA, CoinTypeB>(
-        pool: &clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,
-        position_id: sui::object::ID
-    ) { abort 0 }
 }

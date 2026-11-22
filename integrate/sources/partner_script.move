@@ -2,13 +2,24 @@
 #[allow(unused, lint(all))]
 module integrate::partner_script {
 
+    /// Claims a partner's referral fees of one coin type and sends them to the caller.
+    #[allow(lint(self_transfer))] // the cap holder is the caller
     public fun claim_ref_fee<CoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
-        partner_cap: &clmm_pool::partner::PartnerCap,
+        partner_cap: &mut clmm_pool::partner::PartnerCap,
         partner: &mut clmm_pool::partner::Partner,
         ctx: &mut TxContext
     ) { abort 0 }
 
+    /// Replaces a partner's cap (lost, misdirected or stolen). Requires the partner manager role.
+    public fun reissue_partner_cap(
+        global_config: &clmm_pool::config::GlobalConfig,
+        partner: &mut clmm_pool::partner::Partner,
+        recipient: address,
+        ctx: &mut TxContext
+    ) { abort 0 }
+
+    /// `start_time` and `end_time` are Unix seconds. A zero `start_time` means now.
     public fun create_partner(
         global_config: &clmm_pool::config::GlobalConfig,
         partners: &mut clmm_pool::partner::Partners,

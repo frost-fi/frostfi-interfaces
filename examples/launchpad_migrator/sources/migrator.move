@@ -16,8 +16,8 @@ use sui::coin::Coin;
 public fun graduate<A, B>(
     pools: &mut Pools,
     config: &GlobalConfig,
-    creator: &PoolCreatorCap,
-    cap: &PoolCreationCap,
+    creator: &mut PoolCreatorCap,
+    cap: &mut PoolCreationCap,
     tick_spacing: u32,
     sqrt_price: u128,
     tick_lower: u32,

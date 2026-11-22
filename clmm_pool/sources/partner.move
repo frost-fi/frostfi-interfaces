@@ -46,6 +46,7 @@ module clmm_pool::partner {
     /// * `partner_id` - ID of the associated partner
     public struct PartnerCap has store, key {
         id: sui::object::UID,
+        /// Display metadata for wallets and indexers; no check reads it.
         name: std::string::String,
         partner_id: sui::object::ID,
     }
@@ -60,8 +61,10 @@ module clmm_pool::partner {
     /// * `start_time` - Start time of partner's active period
     /// * `end_time` - End time of partner's active period
     /// * `balances` - Collection of token balances for the partner
-    public struct Partner has store, key {
+    public struct Partner has key {
         id: sui::object::UID,
+        /// ID of the PartnerCap that can currently claim. A reissue replaces it and kills the old cap.
+        cap_id: sui::object::ID,
         name: std::string::String,
         ref_fee_rate: u64,
         start_time: u64,
@@ -95,6 +98,14 @@ module clmm_pool::partner {
         name: std::string::String,
         start_time: u64,
         end_time: u64,
+    }
+
+    /// Event emitted when the partner manager replaces a partner's cap.
+    public struct ReissuePartnerCapEvent has copy, drop {
+        partner_id: sui::object::ID,
+        old_cap_id: sui::object::ID,
+        new_cap_id: sui::object::ID,
+        recipient: address,
     }
 
     /// Event emitted when a partner's referral fee rate is updated.
@@ -155,30 +166,39 @@ module clmm_pool::partner {
     /// Reference to the partner's balance collection
     public fun balances(partner: &Partner): &sui::bag::Bag { abort 0 }
 
-    /// Claims accumulated referral fees for a specific token type.
-    /// This function allows a partner to withdraw their earned referral fees.
-    /// 
-    /// # Arguments
-    /// * `global_config` - Reference to the global configuration
-    /// * `partner_cap` - Reference to the partner's capability object
-    /// * `partner` - Mutable reference to the partner structure
-    /// * `ctx` - Mutable reference to the transaction context
-    /// 
-    /// # Abort Conditions
-    /// * If the package version check fails
-    /// * If the partner capability ID doesn't match the partner ID (error code: EPartnerIdMismatch)
-    /// * If the partner doesn't have a balance for the specified token type (error code: ENoBalance)
-    /// 
-    /// # Events
-    /// * Emits ClaimRefFeeEvent with the claimed amount and token type
-    #[allow(lint(self_transfer))] // admin setup: the PartnerCap goes to the caller
+    /// Claims a partner's accumulated referral fees of one coin type and returns them.
+    ///
+    /// The cap is taken by `&mut` so a frozen cap claims nothing, and it must be the partner's current cap.
+    ///
+    /// # Aborts
+    /// * If the cap belongs to another partner (error code: EPartnerIdMismatch)
+    /// * If the cap was replaced by a reissue (error code: EPartnerCapRevoked)
+    /// * If the partner holds no balance of the coin (error code: ENoBalance)
     public fun claim_ref_fee<CoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
-        partner_cap: &PartnerCap,
+        partner_cap: &mut PartnerCap,
         partner: &mut Partner,
+    ): sui::balance::Balance<CoinType> { abort 0 }
+
+    /// Replaces a partner's cap: mints a new one for `recipient` and invalidates the old one. For a cap that
+    /// was lost, sent to the wrong address or stolen. Requires the partner manager role.
+    ///
+    /// The new holder can claim everything the partner has accrued, so this role can redirect a partner's
+    /// fees. Every reissue emits `ReissuePartnerCapEvent`.
+    public fun reissue_partner_cap(
+        global_config: &clmm_pool::config::GlobalConfig,
+        partner: &mut Partner,
+        recipient: address,
         ctx: &mut sui::tx_context::TxContext
     ) { abort 0 }
-    
+
+    /// Whether `partner_cap` is the cap that can currently claim for `partner`.
+    public fun is_partner_cap_valid(partner: &Partner, partner_cap: &PartnerCap): bool { abort 0 }
+
+    /// Returns the ID of the partner registered under `name`, if any. Names are permanent: a registered
+    /// name is never removed or reused.
+    public fun partner_id(partners: &Partners, name: &std::string::String): std::option::Option<sui::object::ID> { abort 0 }
+
     /// Creates a new partner in the system with specified parameters.
     /// This function initializes a new partner with their settings and creates necessary capability objects.
     /// 
@@ -259,6 +279,9 @@ module clmm_pool::partner {
     /// 
     /// # Returns
     /// The partner's referral fee rate in basis points
+    ///
+    /// This is the configured rate. Swaps apply it only inside the partner's time window: use
+    /// `current_ref_fee_rate` for the rate in effect at a given time.
     public fun ref_fee_rate(partner: &Partner): u64 { abort 0 }
 
     /// Returns the start time of a partner's active period.
@@ -334,6 +357,8 @@ module clmm_pool::partner {
     /// 
     /// # Returns
     /// The maximum referral fee rate in basis points
+    ///
+    /// The bound is exclusive: a partner's rate must be strictly below it.
     public fun max_ref_fee_rate(): u64 { abort 0 }
 
 }

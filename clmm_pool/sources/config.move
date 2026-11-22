@@ -16,16 +16,25 @@
 /// # Capabilities
 /// * AdminCap - Controls administrative functions and protocol settings
 /// 
-/// # Roles
-/// * Pool Manager - Can manage pool settings and parameters
-/// * Fee Manager - Can manage fee rates and fee-related settings
-/// * Emergency Manager - Can pause/unpause pools in emergency situations
-/// * Protocol Manager - Can manage protocol-level settings
+/// # Roles (see `clmm_pool::acl` for the bit positions)
+/// * Pool Manager - pauses and unpauses single pools, sets pool urls, manages the deny list and creation caps
+/// * Fee Tier Manager - manages fee tiers and the protocol fee rate
+/// * Protocol Fee Claim - collects protocol fees
+/// * Partner Manager - creates and configures partners
+/// * Rewarder Manager - registers rewarders and sets emissions
+/// * Emergency Pause - raises the global emergency pause (nothing else)
+/// * Emergency Unpause - lifts the global emergency pause (nothing else)
+/// * Fee Rate Manager - changes per-pool swap fee rates
 #[allow(unused, lint(all))]
 module clmm_pool::config {
 
     /// Capability for administrative functions in the protocol.
     /// This capability is required for managing global settings and protocol parameters.
+    ///
+    /// Authority is possession of the object: there is one cap, it is never re-keyed, and every gate takes it by
+    /// reference. It has `store` so the timelock can hold it, which also means a holder could freeze, share or wrap
+    /// it. In production it lives inside `yetiswap_timelock::timelock::Timelock`, where none of that is reachable;
+    /// releasing it from there is a delayed owner action.
     /// 
     /// # Fields
     /// * `id` - Unique identifier for the capability
@@ -275,6 +284,12 @@ module clmm_pool::config {
     /// * If the address does not have the fee tier manager role (error code: EFeeTierManagerRole)
     public fun check_fee_tier_manager_role(config: &GlobalConfig, member: address) { abort 0 }
 
+    /// [YS-24] Checks that an address may update per-pool swap fee rates.
+    ///
+    /// # Abort Conditions
+    /// * If the address does not have the fee rate manager role (error code: EFeeRateManagerRole)
+    public fun check_fee_rate_manager_role(config: &GlobalConfig, member: address) { abort 0 }
+
     /// Checks if an address has the partner manager role.
     /// 
     /// # Arguments
@@ -283,9 +298,6 @@ module clmm_pool::config {
     /// 
     /// # Abort Conditions
     /// * If the address does not have the partner manager role (error code: EPartnerManagerRole)
-    /// [YS-24] Checks that an address may update per-pool swap fee rates.
-    public fun check_fee_rate_manager_role(config: &GlobalConfig, member: address) { abort 0 }
-
     public fun check_partner_manager_role(config: &GlobalConfig, member: address) { abort 0 }
 
     /// Checks if an address has the pool manager role.
@@ -450,11 +462,12 @@ module clmm_pool::config {
     /// # Arguments
     /// * `global_config` - Mutable reference to the global configuration
     /// * `new_fee_rate` - The new protocol fee rate
-    /// * `ctx` - Mutable reference to the transaction context
+    /// * `ctx` - Reference to the transaction context
     /// 
     /// # Abort Conditions
     /// * If the new fee rate exceeds the maximum allowed rate (error code: EProtocolFeeRateExceedsMax)
-    /// * If the caller does not have pool manager role
+    /// * If the new fee rate equals the current one (error code: EInvalidProtocolFeeRate)
+    /// * If the caller does not have the fee tier manager role (error code: EFeeTierManagerRole)
     public fun update_protocol_fee_rate(global_config: &mut GlobalConfig, new_fee_rate: u64, ctx: &sui::tx_context::TxContext) { abort 0 }
 
 }

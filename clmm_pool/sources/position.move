@@ -134,6 +134,10 @@ module clmm_pool::position {
         fee_growth_inside_b: u128,
         fee_owned_a: u64,
         fee_owned_b: u64,
+        // Fraction of a token unit (Q64) earned but not yet added to `fee_owned_*`. Carried between updates,
+        // so updating a position often does not round its earnings away.
+        fee_remainder_a: u64,
+        fee_remainder_b: u64,
         rewards: vector<PositionReward>,
     }
 
@@ -146,6 +150,8 @@ module clmm_pool::position {
     public struct PositionReward has copy, drop, store {
         growth_inside: u128,
         amount_owned: u64,
+        // Fraction of a token unit (Q64) earned but not yet added to `amount_owned`.
+        remainder: u64,
     }
     
     /// Checks if a position is empty (has no liquidity, fees, or rewards).
@@ -217,22 +223,17 @@ module clmm_pool::position {
     public fun description(position: &Position): std::string::String { abort 0 }
 
     /// Fetches a list of position information up to the specified limit.
-    /// If pre_start_position_id is None, starts from the first position in the linked table.
-    /// Otherwise, starts from the position after the ID specified in pre_start_position_id.
     /// 
     /// # Arguments
     /// * `position_manager` - Reference to the position manager
-    /// * `pre_start_position_id` - Optional position ID to start fetching after. If None, starts from the beginning of the table.
+    /// * `pre_start_position_id` - Cursor. None starts from the first position. Some(id) starts AT that position:
+    ///   its own record is the first one returned, so pass the ID after the last one already read, or drop
+    ///   the first record of each following page.
     /// * `limit` - Maximum number of positions to return
     /// 
     /// # Returns
-    /// Vector of PositionInfo structures containing information about the fetched positions
-    /// 
-    /// # Details
-    /// * Iterates through the linked table of positions
-    /// * Returns up to 'limit' number of positions
-    /// * If pre_start_position_id is Some, starts from the position after that ID
-    /// * If pre_start_position_id is None, starts from the first position in the linked table
+    /// Vector of PositionInfo. Empty when the cursor position no longer exists (it was closed): restart
+    /// from None.
     public fun fetch_positions(
         position_manager: &PositionManager,
         pre_start_position_id: Option<sui::object::ID>,
@@ -254,7 +255,9 @@ module clmm_pool::position {
     /// * `position_info` - Reference to the position information
     /// 
     /// # Returns
-    /// Tuple containing fee growth for token A and token B
+    /// Fee growth inside the range per unit of liquidity (Q64.64) for token A and token B, as of the position's
+    /// last fee update. For the current growth use `pool::get_fee_in_tick_range`; for current fees use
+    /// `pool::calculate_and_update_fee`.
     public fun info_fee_growth_inside(position_info: &PositionInfo): (u128, u128) { abort 0 }
 
     /// Returns the unclaimed fees for both tokens.
@@ -371,15 +374,9 @@ module clmm_pool::position {
     /// The accumulated growth amount
     public fun reward_growth_inside(reward: &PositionReward): u128 { abort 0 }
 
-    /// Updates the description of a position.
-    /// This function allows modifying the position's description after creation.
-    /// 
-    /// # Arguments
-    /// * `position` - Mutable reference to the position to update
-    /// * `description` - New description string for the position
-    public fun set_description(position: &mut Position, description: std::string::String) { abort 0 }
-
     /// Sets up display fields for a position with custom metadata.
+    /// The five strings are stored as given: `{...}` placeholders are not checked against Position's fields,
+    /// so a typo renders literally and is corrected with another call or `sui::display::edit`.
     /// [YS-41] merged with the former variant that hard-coded `image_url` to "{url}" (pass "{url}" for that).
     /// This function configures how the position will be displayed in the YetiSwap interface.
     /// 
@@ -396,8 +393,8 @@ module clmm_pool::position {
     /// # Details
     /// Sets up the following display fields:
     /// * name - Position name (template: "{name}")
-    /// * coin_a - First token type (template: "{coin_type_a}")
-    /// * coin_b - Second token type (template: "{coin_type_b}")
+    /// * coin_a - First token type (template: "{coin_type_a.name}")
+    /// * coin_b - Second token type (template: "{coin_type_b.name}")
     /// * link - Custom position link
     /// * image_url - Custom position image URL (or the template "{url}")
     /// * description - Custom description

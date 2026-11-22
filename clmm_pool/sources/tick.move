@@ -27,14 +27,15 @@
 module clmm_pool::tick {
 
     /// Manager for tick operations in the pool.
-    /// Handles tick spacing and maintains a skip list of all ticks.
+    /// Keeps every initialized tick in a bitmap-indexed table. `tick_spacing` is a copy of the pool's
+    /// spacing; alignment is enforced when a position is opened and again in `increase_liquidity`.
     /// 
     /// # Fields
     /// * `tick_spacing` - Minimum distance between ticks
-    /// * `ticks` - Skip list containing all ticks in the pool
+    /// * `ticks` - The pool's initialized ticks, keyed by score
     public struct TickManager has store {
         tick_spacing: u32,
-        ticks: move_stl::skip_list::SkipList<Tick>,
+        ticks: clmm_pool::tick_index::TickIndex<Tick>,
     }
 
     /// Represents a single price tick in the pool.
@@ -68,7 +69,7 @@ module clmm_pool::tick {
     /// Reference to the requested tick
     /// 
     /// # Abort Conditions
-    /// * If the tick does not exist (error code: 2)
+    /// * If the tick does not exist (error code: tick_index::ENodeDoesNotExist)
     public fun borrow_tick(tick_manager: &TickManager, tick_index: integer_mate::i32::I32): &Tick { abort 0 }
 
     /// Gets a reference to a tick and its adjacent score for swap operations.
@@ -85,7 +86,7 @@ module clmm_pool::tick {
     /// * Option containing the score of the adjacent tick (previous or next)
     /// 
     /// # Abort Conditions
-    /// * If the tick does not exist (error code: 2)
+    /// * If the tick does not exist (error code: tick_index::ENodeDoesNotExist)
     public fun borrow_tick_for_swap(
         tick_manager: &TickManager,
         score: u64,
@@ -116,7 +117,7 @@ module clmm_pool::tick {
     /// Vector of Tick instances, up to the specified limit
     /// 
     /// # Abort Conditions
-    /// * If tick index is out of bounds (error code: 2)
+    /// * If a start tick index is out of bounds (error code: EInvalidTickBound)
     public fun fetch_ticks(
         tick_manager: &TickManager, 
         pre_start_tick_index: Option<u32>, 

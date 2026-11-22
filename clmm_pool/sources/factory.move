@@ -246,7 +246,7 @@ module clmm_pool::factory {
     public fun create_pool_with_liquidity_by_creator<CoinTypeA, CoinTypeB>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
-        creator: &PoolCreatorCap,
+        creator: &mut PoolCreatorCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,
@@ -268,7 +268,7 @@ module clmm_pool::factory {
     public fun create_pool_with_liquidity_with_cap<CoinTypeA, CoinTypeB>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
-        cap: &PoolCreationCap,
+        cap: &mut PoolCreationCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,
@@ -289,8 +289,8 @@ module clmm_pool::factory {
     public fun create_pool_with_liquidity_by_creator_with_cap<CoinTypeA, CoinTypeB>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
-        creator: &PoolCreatorCap,
-        cap: &PoolCreationCap,
+        creator: &mut PoolCreatorCap,
+        cap: &mut PoolCreationCap,
         tick_spacing: u32,
         initialize_sqrt_price: u128,
         url: std::string::String,
@@ -357,30 +357,47 @@ module clmm_pool::factory {
     ): PoolCreationCap { abort 0 }
 
     /// [YS-39] Locks pool creation for `CoinType`: from now on no pool containing it can be created (by anyone,
-    /// including the pool manager) without this PoolCreationCap. Intended for launchpads: mint the cap and lock right
+    /// including the pool manager) without the coin's PoolCreationCap. The pool manager cannot lift the lock
+    /// directly, but can revoke the cap and mint a replacement, and that replacement can.
+    ///
+    /// The cap is taken by `&mut` so a frozen cap authorizes nobody. A shared cap would still authorize everyone:
+    /// keep it owned, or call `destroy_pool_creation_cap` to give it up. Intended for launchpads: mint the cap and lock right
     /// after creating the token, before trading opens, then create the graduation pool(s) with the cap.
     public fun lock_pool_creation<CoinType>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
-        cap: &PoolCreationCap
+        cap: &mut PoolCreationCap
     ) { abort 0 }
 
     /// [YS-39] Lifts the lock: pools containing `CoinType` can be created permissionlessly again.
     public fun unlock_pool_creation<CoinType>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
-        cap: &PoolCreationCap
+        cap: &mut PoolCreationCap
     ) { abort 0 }
 
-    /// [YS-39] Revokes the current PoolCreationCap of `CoinType` and clears its lock. Escape hatch for a cap minted
-    /// by the wrong party, e.g. from a frozen TreasuryCap. Requires the pool manager role.
+    /// [YS-39] Revokes the current PoolCreationCap of `CoinType`. Escape hatch for a cap minted by the wrong
+    /// party, e.g. from a frozen TreasuryCap. Requires the pool manager role.
     /// [YS-42] Afterwards only the pool manager can mint the coin's cap (`mint_pool_creation_cap_by_admin`, then hand
     /// it to the legitimate issuer); the TreasuryCap path stays closed for that coin. Works during an emergency pause.
+    /// A lock on the coin stays in place: only the replacement cap can lift it, so replacing a cap never opens a
+    /// window in which anyone can create the coin's pools.
     public fun revoke_pool_creation_cap<CoinType>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
         ctx: &sui::tx_context::TxContext
     ) { abort 0 }
+
+    /// Destroys a PoolCreationCap. This is how a holder gives the cap up: if it is still the coin's registered
+    /// cap, the coin's lock is lifted and from then on only the pool manager can mint a cap for the coin. A cap
+    /// that was already revoked is simply deleted.
+    public fun destroy_pool_creation_cap(pools: &mut Pools, cap: PoolCreationCap) { abort 0 }
+
+    /// Destroys a PoolCreatorCap, removing it from the valid set if it was still in it.
+    public fun destroy_pool_creator_cap(pools: &mut Pools, cap: PoolCreatorCap) { abort 0 }
+
+    /// Whether `cap` is the registered, non-revoked cap of its coin.
+    public fun is_pool_creation_cap_valid(pools: &Pools, cap: &PoolCreationCap): bool { abort 0 }
 
     /// [YS-39] Whether pool creation is locked for `CoinType`.
     public fun is_locked<CoinType>(pools: &Pools): bool { abort 0 }
@@ -391,7 +408,9 @@ module clmm_pool::factory {
     /// [YS-42] Returns whether only the pool manager can mint `CoinType`'s PoolCreationCap (set by a revoke).
     public fun is_pool_creation_cap_admin_only<CoinType>(pools: &Pools): bool { abort 0 }
 
-    /// Returns whether a PoolCreationCap has already been minted for `CoinType`.
+    /// Returns whether a valid, non-revoked PoolCreationCap is currently registered for `CoinType`. A revoke or a
+    /// destroy clears this; use `is_pool_creation_cap_admin_only` to know whether the TreasuryCap mint path is
+    /// still open.
     public fun is_pool_creation_cap_minted<CoinType>(pools: &Pools): bool { abort 0 }
 
     /// [YS-02] Adds a coin type to the pool-creation deny list. Requires the pool manager role.
@@ -411,26 +430,24 @@ module clmm_pool::factory {
     /// Returns whether a coin type is on the pool-creation deny list.
     public fun is_coin_denied<CoinType>(pools: &Pools): bool { abort 0 }
 
-    /// Fetches pool information from the pools table.
-    /// 
-    /// If `pre_start_pool_id` is None, the method starts from the head of the linked table and returns
-    /// information about pools in the order they are stored in the table, up to the specified limit.
-    /// 
-    /// If `pre_start_pool_id` is Some, the method starts from the next pool after the specified ID and returns
-    /// information about pools starting from that point, up to the specified limit.
+    /// Fetches pool information from the pools table, in creation order.
     /// 
     /// # Parameters
     /// * `pools` - Reference to the Pools object containing the linked table of pools
-    /// * `pre_start_pool_id` - Optional pool ID to start fetching after. If None, starts from the beginning of the table.
+    /// * `pre_start_pool_key` - Cursor: the `pool_key` (not the pool object ID) of the last entry of the previous
+    ///   page. None starts from the first pool; the cursor's own entry is not returned.
     /// * `limit` - Maximum number of pools to return
     /// 
     /// # Returns
-    /// Vector of PoolSimpleInfo containing information about the requested pools
+    /// Vector of PoolSimpleInfo. Empty when the cursor is not a known pool key.
     public fun fetch_pools(
         pools: &Pools,
-        pre_start_pool_id: Option<sui::object::ID>,
+        pre_start_pool_key: Option<sui::object::ID>,
         limit: u64
     ): vector<PoolSimpleInfo> { abort 0 }
+
+    /// Whether a pool is registered under `pool_key` (see `new_pool_key`).
+    public fun pool_exists(pools: &Pools, pool_key: sui::object::ID): bool { abort 0 }
 
     /// Returns the current index of the pools collection.
     /// This index is used for generating unique pool IDs.

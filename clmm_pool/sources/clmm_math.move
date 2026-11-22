@@ -39,8 +39,11 @@ module clmm_pool::clmm_math {
     /// * `fee_amount` - Amount of fees charged
     /// 
     /// # Aborts
-    /// * If the target price is invalid for the swap direction (error code: EInvalidTargetPrice)
-    /// * If the liquidity is zero (returns zero amounts)
+    /// * If the target price is on the wrong side for the swap direction (error code: EInvalidTargetPrice)
+    /// * If `fee_rate` is not below the denominator (error code: EInvalidFeeRate)
+    /// * If an amount does not fit in u64 (error code: ECalculationOverflow)
+    ///
+    /// Zero liquidity, a zero amount or a target equal to the current price return zero amounts.
     public fun compute_swap_step(
         current_sqrt_price: u128,
         target_sqrt_price: u128,
@@ -77,8 +80,12 @@ module clmm_pool::clmm_math {
     /// * Amount of token A in the position
     /// * Amount of token B in the position
     /// 
+    /// The caller passes `tick_lower < tick_upper` and a `current_sqrt_price` that matches `current_tick`;
+    /// neither is checked here.
+    ///
     /// # Aborts
-    /// * If the current tick is invalid for the position range
+    /// * If a tick is outside the valid tick range (from `tick_math::get_sqrt_price_at_tick`)
+    /// * If an amount does not fit in u64 (error code: ECalculationOverflow)
     public fun get_amount_by_liquidity(
         tick_lower: integer_mate::i32::I32,
         tick_upper: integer_mate::i32::I32, 
@@ -117,38 +124,6 @@ module clmm_pool::clmm_math {
     /// The amount of token B needed
     public fun get_delta_b(sqrt_price_a: u128, sqrt_price_b: u128, liquidity: u128, round_up: bool): u64 { abort 0 }
 
-    /// Calculates the output amount for a given price range and liquidity, rounding down.
-    /// Used in swap calculations when determining output amounts.
-    /// 
-    /// # Arguments
-    /// * `sqrt_price_a` - Square root price at point A
-    /// * `sqrt_price_b` - Square root price at point B
-    /// * `liquidity` - Amount of liquidity
-    /// * `round_up` - Whether to round up the result
-    /// 
-    /// # Returns
-    /// The output amount as a u256 value
-    /// 
-    /// # Aborts
-    /// * If the calculation would overflow (error code: ECalculationOverflow)
-    public fun get_delta_down_from_output(sqrt_price_a: u128, sqrt_price_b: u128, liquidity: u128, round_up: bool): u256 { abort 0 }
-
-    /// Calculates the input amount needed for a given price range and liquidity, rounding up.
-    /// Used in swap calculations when determining input amounts.
-    /// 
-    /// # Arguments
-    /// * `sqrt_price_a` - Square root price at point A
-    /// * `sqrt_price_b` - Square root price at point B
-    /// * `liquidity` - Amount of liquidity
-    /// * `round_up` - Whether to round up the result
-    /// 
-    /// # Returns
-    /// The input amount as a u256 value
-    /// 
-    /// # Aborts
-    /// * If the calculation would overflow (error code: ECalculationOverflow)
-    public fun get_delta_up_from_input(sqrt_price_a: u128, sqrt_price_b: u128, liquidity: u128, round_up: bool): u256 { abort 0 }
-
     /// Calculates the liquidity and token amounts needed for a position based on a fixed input amount.
     /// This function handles both cases where the input amount is fixed for either token A or B.
     /// 
@@ -165,6 +140,9 @@ module clmm_pool::clmm_math {
     /// * The calculated liquidity amount
     /// * The amount of token A needed
     /// * The amount of token B needed
+    ///
+    /// Liquidity is rounded down, so the fixed side can need slightly less than `amount_in`: both amounts are
+    /// what that liquidity costs, rounded up.
     /// 
     /// # Aborts
     /// * If the current tick is outside the valid range (error code: ECurrentTickOutsideRange)
@@ -224,8 +202,8 @@ module clmm_pool::clmm_math {
     /// The new square root price after the operation
     /// 
     /// # Aborts
-    /// * If the calculation would overflow (error code: ECalculationOverflow)
-    /// * If the resulting price would exceed maximum allowed price (error code: EPriceExceedsMax)
+    /// * If the resulting price would exceed maximum allowed price, or more token A is removed than the
+    ///   liquidity holds (error code: EPriceExceedsMax)
     /// * If the resulting price would be below minimum allowed price (error code: EPriceBelowMin)
     public fun get_next_sqrt_price_a_up(sqrt_price: u128, liquidity: u128, amount: u64, add: bool): u128 { abort 0 }
     
@@ -254,7 +232,7 @@ module clmm_pool::clmm_math {
     /// * `sqrt_price` - Current square root price
     /// * `liquidity` - Current liquidity in the pool
     /// * `amount` - Input amount of tokens
-    /// * `is_token_a` - Whether the input token is token A (true) or B (false)
+    /// * `a2b` - Swap direction: true when the input token is A
     /// 
     /// # Returns
     /// The new square root price after the operation
@@ -263,7 +241,7 @@ module clmm_pool::clmm_math {
     /// * If the calculation would overflow
     /// * If the resulting price would exceed maximum allowed price (error code: EPriceExceedsMax)
     /// * If the resulting price would be below minimum allowed price (error code: EPriceBelowMin)
-    public fun get_next_sqrt_price_from_input(sqrt_price: u128, liquidity: u128, amount: u64, is_token_a: bool): u128 { abort 0 }
+    public fun get_next_sqrt_price_from_input(sqrt_price: u128, liquidity: u128, amount: u64, a2b: bool): u128 { abort 0 }
 
     /// Calculates the next square root price based on an output amount of tokens.
     /// This function determines the price movement based on the token type and output amount.
@@ -272,7 +250,7 @@ module clmm_pool::clmm_math {
     /// * `sqrt_price` - Current square root price
     /// * `liquidity` - Current liquidity in the pool
     /// * `amount` - Output amount of tokens
-    /// * `is_token_a` - Whether the output token is token A (true) or B (false)
+    /// * `a2b` - Swap direction: true when the input token is A, so the output token is B
     /// 
     /// # Returns
     /// The new square root price after the operation
@@ -281,6 +259,6 @@ module clmm_pool::clmm_math {
     /// * If the calculation would overflow
     /// * If the resulting price would exceed maximum allowed price (error code: EPriceExceedsMax)
     /// * If the resulting price would be below minimum allowed price (error code: EPriceBelowMin)
-    public fun get_next_sqrt_price_from_output(sqrt_price: u128, liquidity: u128, amount: u64, is_token_a: bool): u128 { abort 0 }
+    public fun get_next_sqrt_price_from_output(sqrt_price: u128, liquidity: u128, amount: u64, a2b: bool): u128 { abort 0 }
 }
 
