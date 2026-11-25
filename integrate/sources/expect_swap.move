@@ -29,7 +29,12 @@ module integrate::expect_swap {
         fee_amount: u256,
     }
 
+    /// The quote for one `get_expect_swap_result` call, with the pool and the request it answers.
     public struct ExpectSwapResultEvent has copy, drop {
+        pool: sui::object::ID,
+        a2b: bool,
+        by_amount_in: bool,
+        amount: u64,
         data: ExpectSwapResult,
         current_sqrt_price: u128,
     }

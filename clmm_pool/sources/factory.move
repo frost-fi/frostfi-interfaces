@@ -72,18 +72,30 @@ module clmm_pool::factory {
         permissionless_creation: bool,
         // [YS-45] IDs of the PoolCreatorCaps that are currently valid. Revoking removes the ID.
         creator_caps: sui::table::Table<sui::object::ID, bool>,
+        /// [YS-71] Only PoolCreatorCaps minted in this generation are valid.
+        creator_caps_generation: u64,
     }
 
     /// [YS-45] Lets its holder (a launchpad, an integrator) create pools while creation is permissioned. Minted and
     /// revoked by the pool manager. It works for any pair, and every other creation check still applies: fee tiers,
     /// the deny list, issuer locks, one pool per pair and tier, and the first liquidity rules.
+    /// [YS-71] `generation` is the `Pools.creator_caps_generation` it was minted in; `revoke_all_pool_creator_caps`
+    /// moves that on, which ends every earlier cap at once.
     public struct PoolCreatorCap has key, store {
         id: sui::object::UID,
+        generation: u64,
     }
 
     /// [YS-45] Event emitted when the pool manager mints a PoolCreatorCap.
     public struct MintPoolCreatorCapEvent has copy, drop {
         cap_id: sui::object::ID,
+        minted_by: address,
+        generation: u64,
+    }
+
+    /// [YS-71] Event emitted when the pool manager revokes every PoolCreatorCap minted so far.
+    public struct RevokeAllPoolCreatorCapsEvent has copy, drop {
+        new_generation: u64,
     }
 
     /// [YS-45] Event emitted when the pool manager revokes a PoolCreatorCap.
@@ -98,7 +110,9 @@ module clmm_pool::factory {
 
     /// [YS-39] Proof that the holder is the issuer of `coin_type` (minted by presenting the coin's TreasuryCap, or
     /// by the pool manager for coins whose TreasuryCap is not usable). The holder can lock pool creation for the coin
-    /// (e.g. a launchpad during its bonding curve) and is then the only one able to create pools containing it.
+    /// (e.g. a launchpad during its bonding curve), and pools containing a locked coin can then only be created with
+    /// this cap. [YS-45] While creation is permissioned, the holder also needs the pool manager role or a
+    /// PoolCreatorCap (`create_pool_with_liquidity_by_creator_with_cap`).
     public struct PoolCreationCap has key, store {
         id: sui::object::UID,
         coin_type: std::type_name::TypeName,
@@ -312,6 +326,17 @@ module clmm_pool::factory {
         ctx: &mut sui::tx_context::TxContext
     ): PoolCreatorCap { abort 0 }
 
+    /// [YS-71] Revokes every PoolCreatorCap minted so far, for example after a pool manager key is rotated. Caps
+    /// minted afterwards are valid. Requires the pool manager role. Works during an emergency pause.
+    public fun revoke_all_pool_creator_caps(
+        pools: &mut Pools,
+        global_config: &clmm_pool::config::GlobalConfig,
+        ctx: &sui::tx_context::TxContext
+    ) { abort 0 }
+
+    /// [YS-71] The generation a PoolCreatorCap must be from to be valid.
+    public fun creator_caps_generation(pools: &Pools): u64 { abort 0 }
+
     /// [YS-45] Revokes a PoolCreatorCap by ID; it can never create pools again. Requires the pool manager role.
     /// Works during an emergency pause.
     public fun revoke_pool_creator_cap(
@@ -322,7 +347,7 @@ module clmm_pool::factory {
     ) { abort 0 }
 
     /// [YS-45] Opens pool creation to everyone (`true`) or limits it to the pool manager and PoolCreatorCap holders
-    /// (`false`). Requires the pool manager role.
+    /// (`false`). Requires the pool manager role. [YS-71] Closing works during an emergency pause; opening doesn't.
     public fun set_permissionless_creation(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
@@ -369,7 +394,8 @@ module clmm_pool::factory {
         cap: &mut PoolCreationCap
     ) { abort 0 }
 
-    /// [YS-39] Lifts the lock: pools containing `CoinType` can be created permissionlessly again.
+    /// [YS-39] Lifts the lock: pools containing `CoinType` no longer need this cap. [YS-45] Creation is still
+    /// limited to the pool manager and PoolCreatorCap holders unless `permissionless_creation` is on.
     public fun unlock_pool_creation<CoinType>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
