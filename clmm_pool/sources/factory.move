@@ -388,6 +388,7 @@ module clmm_pool::factory {
     /// The cap is taken by `&mut` so a frozen cap authorizes nobody. A shared cap would still authorize everyone:
     /// keep it owned, or call `destroy_pool_creation_cap` to give it up. Intended for launchpads: mint the cap and lock right
     /// after creating the token, before trading opens, then create the graduation pool(s) with the cap.
+    /// Works during an emergency pause.
     public fun lock_pool_creation<CoinType>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
@@ -417,10 +418,22 @@ module clmm_pool::factory {
     /// Destroys a PoolCreationCap. This is how a holder gives the cap up: if it is still the coin's registered
     /// cap, the coin's lock is lifted and from then on only the pool manager can mint a cap for the coin. A cap
     /// that was already revoked is simply deleted.
-    public fun destroy_pool_creation_cap(pools: &mut Pools, cap: PoolCreationCap) { abort 0 }
+    ///
+    /// Works during an emergency pause unless it would lift a lock: like `unlock_pool_creation`, that waits
+    /// for the pause to end.
+    public fun destroy_pool_creation_cap(
+        pools: &mut Pools,
+        global_config: &clmm_pool::config::GlobalConfig,
+        cap: PoolCreationCap
+    ) { abort 0 }
 
-    /// Destroys a PoolCreatorCap, removing it from the valid set if it was still in it.
-    public fun destroy_pool_creator_cap(pools: &mut Pools, cap: PoolCreatorCap) { abort 0 }
+    /// Destroys a PoolCreatorCap, removing it from the valid set if it was still in it. Works during an
+    /// emergency pause: it only gives up a permission.
+    public fun destroy_pool_creator_cap(
+        pools: &mut Pools,
+        global_config: &clmm_pool::config::GlobalConfig,
+        cap: PoolCreatorCap
+    ) { abort 0 }
 
     /// Whether `cap` is the registered, non-revoked cap of its coin.
     public fun is_pool_creation_cap_valid(pools: &Pools, cap: &PoolCreationCap): bool { abort 0 }

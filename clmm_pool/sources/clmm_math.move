@@ -146,6 +146,7 @@ module clmm_pool::clmm_math {
     /// 
     /// # Aborts
     /// * If the current tick is outside the valid range (error code: ECurrentTickOutsideRange)
+    /// * If `tick_lower` is not below `tick_upper` (error code: EInvalidTickRange)
     public fun get_liquidity_by_amount(
         tick_lower: integer_mate::i32::I32,
         tick_upper: integer_mate::i32::I32,

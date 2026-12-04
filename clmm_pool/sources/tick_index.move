@@ -20,8 +20,6 @@ module clmm_pool::tick_index {
         values: Table<u64, V>,
     }
 
-    public fun length<V: store>(index: &TickIndex<V>): u64 { abort 0 }
-
     public fun contains<V: store>(index: &TickIndex<V>, score: u64): bool { abort 0 }
 
     public fun borrow<V: store>(index: &TickIndex<V>, score: u64): &V { abort 0 }

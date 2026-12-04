@@ -38,6 +38,9 @@ module clmm_pool::config {
     /// 
     /// # Fields
     /// * `id` - Unique identifier for the capability
+    ///
+    /// Every function takes it by mutable reference, so a frozen cap authorizes nobody. Exactly one exists. It
+    /// has `store` so the timelock can hold it: never share or wrap it elsewhere.
     public struct AdminCap has store, key {
         id: sui::object::UID,
     }
@@ -196,7 +199,7 @@ module clmm_pool::config {
     /// * `member_addr` - Address of the member
     /// * `role_id` - ID of the role to add
     public fun add_role(
-        _admin_cap: &AdminCap,
+        _admin_cap: &mut AdminCap,
         config: &mut GlobalConfig,
         member_addr: address,
         role_id: u8
@@ -217,7 +220,7 @@ module clmm_pool::config {
     /// * `_admin_cap` - Reference to the admin capability
     /// * `config` - Mutable reference to the global configuration
     /// * `member_addr` - Address of the member to remove
-    public fun remove_member(_admin_cap: &AdminCap, config: &mut GlobalConfig, member_addr: address) { abort 0 }
+    public fun remove_member(_admin_cap: &mut AdminCap, config: &mut GlobalConfig, member_addr: address) { abort 0 }
 
     /// Removes a role from a member in the ACL.
     /// 
@@ -226,7 +229,7 @@ module clmm_pool::config {
     /// * `config` - Mutable reference to the global configuration
     /// * `member_addr` - Address of the member
     /// * `role_id` - ID of the role to remove
-    public fun remove_role(_admin_cap: &AdminCap, config: &mut GlobalConfig, member_addr: address, role_id: u8) { abort 0 }
+    public fun remove_role(_admin_cap: &mut AdminCap, config: &mut GlobalConfig, member_addr: address, role_id: u8) { abort 0 }
 
     /// Sets roles for a member in the ACL.
     /// 
@@ -235,7 +238,7 @@ module clmm_pool::config {
     /// * `config` - Mutable reference to the global configuration
     /// * `member` - Address of the member
     /// * `roles` - Bitmap of roles to set
-    public fun set_roles(_admin_cap: &AdminCap, config: &mut GlobalConfig, member: address, roles: u128) { abort 0 }
+    public fun set_roles(_admin_cap: &mut AdminCap, config: &mut GlobalConfig, member: address, roles: u128) { abort 0 }
 
     /// Checks if the package version matches the expected version.
     /// 
@@ -446,7 +449,7 @@ module clmm_pool::config {
     /// * `admin_cap` - Reference to the admin capability
     /// * `global_config` - Mutable reference to the global configuration
     /// * `new_version` - The new package version
-    public fun update_package_version(_admin_cap: &AdminCap, global_config: &mut GlobalConfig, new_version: u64) { abort 0 }
+    public fun update_package_version(_admin_cap: &mut AdminCap, global_config: &mut GlobalConfig, new_version: u64) { abort 0 }
 
     /// Returns the current package version.
     /// 

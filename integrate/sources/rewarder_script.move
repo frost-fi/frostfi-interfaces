@@ -12,7 +12,7 @@ module integrate::rewarder_script {
     ) { abort 0 }
 
     public fun emergent_withdraw<RewardCoinType>(
-        admin_cap: &clmm_pool::config::AdminCap,
+        admin_cap: &mut clmm_pool::config::AdminCap,
         global_config: &clmm_pool::config::GlobalConfig,
         rewarder_vault: &mut clmm_pool::rewarder::RewarderGlobalVault,
         amount: u64,
@@ -21,7 +21,7 @@ module integrate::rewarder_script {
     ) { abort 0 }
 
     public fun emergent_withdraw_all<RewardCoinType>(
-        admin_cap: &clmm_pool::config::AdminCap,
+        admin_cap: &mut clmm_pool::config::AdminCap,
         global_config: &clmm_pool::config::GlobalConfig,
         global_vault: &mut clmm_pool::rewarder::RewarderGlobalVault,
         recipient: address,

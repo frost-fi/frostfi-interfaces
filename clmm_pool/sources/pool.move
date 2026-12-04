@@ -459,7 +459,7 @@ module clmm_pool::pool {
     /// * `ctx` - Transaction context for sender verification
     ///
     /// # Aborts
-    /// * If the pool is paused
+    /// * If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     /// * If the caller is not the rewarder manager role
     public fun update_emission<CoinTypeA, CoinTypeB, RewardCoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -624,7 +624,7 @@ module clmm_pool::pool {
     /// * `fee_b` - The amount of fees earned in token B
     ///
     /// # Aborts
-    /// * If the pool is paused
+    /// * If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     /// * If the position is not valid for this pool
     public fun calculate_and_update_fee<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -645,7 +645,7 @@ module clmm_pool::pool {
     /// The amount of rewards earned by the position for the specified reward token
     ///
     /// # Aborts
-    /// * If the pool is paused
+    /// * If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     /// * If the position is not valid for this pool
     /// * If the reward token does not exist
     public fun calculate_and_update_reward<CoinTypeA, CoinTypeB, RewardCoinType>(
@@ -668,7 +668,7 @@ module clmm_pool::pool {
     /// A vector containing the amounts of rewards earned by the position for each reward token
     ///
     /// # Aborts
-    /// * If the pool is paused
+    /// * If the protocol is emergency-paused (error code: config::EEmergencyPaused). A pool pause does not block this.
     /// * If the package version is not compatible
     public fun calculate_and_update_rewards<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -1062,8 +1062,9 @@ module clmm_pool::pool {
         position_id: sui::object::ID
     ): (u64, u64) { abort 0 }
 
-    /// Returns the fee amounts for a position.
-    /// This function calculates the fee amounts earned by the position based on the current pool state.
+    /// Returns the fee amounts a position is owed as of its last update.
+    /// Fees that accrued since then (the position was last touched by a liquidity change, a collect or
+    /// `calculate_and_update_fee`) are not included: call `calculate_and_update_fee` for the current amounts.
     ///
     /// # Arguments
     /// * `pool` - Reference to the pool containing the position

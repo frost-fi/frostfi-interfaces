@@ -167,9 +167,9 @@ module clmm_pool::rewarder {
     /// * `withdraw_amount` - Amount of tokens to withdraw
     /// 
     /// # Returns
-    /// Balance of withdrawn reward tokens
+    /// Balance of withdrawn reward tokens. A zero amount of a coin the vault never held returns an empty balance.
     public fun emergent_withdraw<RewardCoinType>(
-        _admin_cap: &clmm_pool::config::AdminCap,
+        _admin_cap: &mut clmm_pool::config::AdminCap,
         global_config: &clmm_pool::config::GlobalConfig,
         rewarder_vault: &mut RewarderGlobalVault,
         withdraw_amount: u64

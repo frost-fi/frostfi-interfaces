@@ -283,7 +283,8 @@ module integrate::pool_script {
     /// emissions_per_second = budget / distribution_period_seconds (both Q64.64).
     /// [YS-53] The budget is what was left from earlier funding plus this amount. The rate replaces the current one,
     /// so nothing already allocated is left without a rate to emit it.
-    /// The period must be at least one day: the core requires the budget to cover a day of emission.
+    /// The period must be at least one day: the core requires the budget to cover a day of emission. It is in
+    /// seconds and can be at most ten years.
     public fun fund_rewarder_emission<CoinTypeA, CoinTypeB, RewardCoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,

@@ -9,7 +9,7 @@ module integrate::config_script {
     ) { abort 0 }
 
     public fun add_role(
-        admin_cap: &clmm_pool::config::AdminCap,
+        admin_cap: &mut clmm_pool::config::AdminCap,
         global_config: &mut clmm_pool::config::GlobalConfig,
         member: address,
         role: u8
@@ -22,20 +22,20 @@ module integrate::config_script {
     ) { abort 0 }
 
     public fun remove_member(
-        admin_cap: &clmm_pool::config::AdminCap,
+        admin_cap: &mut clmm_pool::config::AdminCap,
         global_config: &mut clmm_pool::config::GlobalConfig,
         member: address
     ) { abort 0 }
 
     public fun remove_role(
-        admin_cap: &clmm_pool::config::AdminCap,
+        admin_cap: &mut clmm_pool::config::AdminCap,
         global_config: &mut clmm_pool::config::GlobalConfig,
         member: address,
         role: u8
     ) { abort 0 }
 
     public fun set_roles(
-        admin_cap: &clmm_pool::config::AdminCap,
+        admin_cap: &mut clmm_pool::config::AdminCap,
         global_config: &mut clmm_pool::config::GlobalConfig,
         member: address,
         roles: u128

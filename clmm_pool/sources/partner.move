@@ -192,6 +192,9 @@ module clmm_pool::partner {
         ctx: &mut sui::tx_context::TxContext
     ) { abort 0 }
 
+    /// Burns a PartnerCap that `reissue_partner_cap` replaced. The partner's current cap can't be burned here.
+    public fun destroy_partner_cap(partner: &Partner, partner_cap: PartnerCap) { abort 0 }
+
     /// Whether `partner_cap` is the cap that can currently claim for `partner`.
     public fun is_partner_cap_valid(partner: &Partner, partner_cap: &PartnerCap): bool { abort 0 }
 
