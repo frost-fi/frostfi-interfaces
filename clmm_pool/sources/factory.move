@@ -70,8 +70,9 @@ module clmm_pool::factory {
         // [YS-45] While false, new pools can only be created by the pool manager or a holder of a valid
         // PoolCreatorCap. Starts false; the pool manager can open creation to everyone later.
         permissionless_creation: bool,
-        // [YS-45] IDs of the PoolCreatorCaps that are currently valid. Revoking removes the ID.
-        creator_caps: sui::table::Table<sui::object::ID, bool>,
+        // [YS-45] IDs of the PoolCreatorCaps not revoked one by one, each with the generation it was minted in.
+        // Revoking removes the ID. [YS-73] The generation lets a lookup by ID see a revoke-all too.
+        creator_caps: sui::table::Table<sui::object::ID, u64>,
         /// [YS-71] Only PoolCreatorCaps minted in this generation are valid.
         creator_caps_generation: u64,
     }
@@ -358,7 +359,8 @@ module clmm_pool::factory {
     /// [YS-45] Whether anyone can create pools without a PoolCreatorCap.
     public fun is_permissionless_creation(pools: &Pools): bool { abort 0 }
 
-    /// [YS-45] Whether the PoolCreatorCap with this ID is valid (minted and not revoked).
+    /// [YS-45] Whether the PoolCreatorCap with this ID can create pools: minted, not revoked on its own, and
+    /// [YS-73] minted after the last `revoke_all_pool_creator_caps`.
     public fun is_pool_creator_cap_valid(pools: &Pools, cap_id: sui::object::ID): bool { abort 0 }
 
     /// [YS-39] Mints the PoolCreationCap for `CoinType` by presenting its TreasuryCap. At most one valid cap exists
