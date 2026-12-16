@@ -33,7 +33,7 @@ module clmm_pool::config {
     ///
     /// Authority is possession of the object: there is one cap, it is never re-keyed, and every gate takes it by
     /// reference. It has `store` so the timelock can hold it, which also means a holder could freeze, share or wrap
-    /// it. In production it lives inside `yetiswap_timelock::timelock::Timelock`, where none of that is reachable;
+    /// it. In production it lives inside `frostfi_timelock::timelock::Timelock`, where none of that is reachable;
     /// releasing it from there is a delayed owner action.
     /// 
     /// # Fields

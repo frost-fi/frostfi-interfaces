@@ -378,13 +378,13 @@ module clmm_pool::position {
     /// The five strings are stored as given: `{...}` placeholders are not checked against Position's fields,
     /// so a typo renders literally and is corrected with another call or `sui::display::edit`.
     /// [YS-41] merged with the former variant that hard-coded `image_url` to "{url}" (pass "{url}" for that).
-    /// This function configures how the position will be displayed in the YetiSwap interface.
+    /// This function configures how the position will be displayed in the FrostFi interface.
     /// 
     /// # Arguments
     /// * `global_config` - Reference to the global configuration
     /// * `publisher` - Reference to the package publisher
     /// * `description` - Custom description for the position
-    /// * `link` - Custom link to the position in YetiSwap app
+    /// * `link` - Custom link to the position in FrostFi app
     /// * `image_url` - Image URL for the position
     /// * `project_url` - URL of the project website
     /// * `creator` - Name of the position creator

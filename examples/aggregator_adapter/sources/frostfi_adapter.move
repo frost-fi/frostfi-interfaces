@@ -1,5 +1,5 @@
-/// One hop through YetiSwap, the way an aggregator's router would call it.
-module aggregator_adapter::yetiswap_adapter;
+/// One hop through FrostFi, the way an aggregator's router would call it.
+module aggregator_adapter::frostfi_adapter;
 
 use clmm_pool::config::GlobalConfig;
 use clmm_pool::pool::Pool;

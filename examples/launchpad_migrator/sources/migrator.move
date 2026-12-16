@@ -1,8 +1,8 @@
-/// Graduates a coin from a launchpad to a YetiSwap pool, with its liquidity locked from the first trade.
+/// Graduates a coin from a launchpad to a FrostFi pool, with its liquidity locked from the first trade.
 ///
 /// The launchpad reserves the coin first: it mints the coin's PoolCreationCap with `lock = true` when the coin launches,
 /// so nobody else can create a pool for it. `graduate` then creates the pool at the final price and burns its position
-/// in the same call. Pool creation is permissioned, so it also needs the PoolCreatorCap YetiSwap gave the launchpad.
+/// in the same call. Pool creation is permissioned, so it also needs the PoolCreatorCap FrostFi gave the launchpad.
 module launchpad_migrator::migrator;
 
 use clmm_pool::config::GlobalConfig;

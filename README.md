@@ -1,6 +1,6 @@
-# YetiSwap Move interface
+# FrostFi Move interface
 
-Every public type and function in the YetiSwap contracts, with no implementation. Depend on this to call YetiSwap from
+Every public type and function in the FrostFi contracts, with no implementation. Depend on this to call FrostFi from
 your own Move contract. Your code compiles against these signatures, and calls run on the deployed packages.
 
 | Package | |
@@ -16,4 +16,4 @@ Each function's body is a stub that aborts, so **don't publish these packages yo
 
 This folder is generated from the contracts by `tools/gen_interface.py`, so it never drifts. Don't edit it by hand.
 
-The integration guides are in the YetiSwap docs, under Integrations.
+The integration guides are in the FrostFi docs, under Integrations.

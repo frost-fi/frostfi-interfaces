@@ -300,7 +300,7 @@ module clmm_pool::factory {
 
     /// [YS-45] Same as `create_pool_with_liquidity_with_cap`, authorized by a PoolCreatorCap, so it works while
     /// creation is permissioned. This is a launchpad's graduation path: the issuer's cap for the locked coin, and
-    /// the creator cap YetiSwap granted it.
+    /// the creator cap FrostFi granted it.
     public fun create_pool_with_liquidity_by_creator_with_cap<CoinTypeA, CoinTypeB>(
         pools: &mut Pools,
         global_config: &clmm_pool::config::GlobalConfig,
