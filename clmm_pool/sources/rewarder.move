@@ -49,7 +49,7 @@ module clmm_pool::rewarder {
         reward_coin: std::type_name::TypeName,
         emissions_per_second: u128,
         growth_global: u128,
-        // [YS-03] Per-pool emission budget. Funds are moved here from the vault's unallocated balance by an
+        // Per-pool emission budget. Funds are moved here from the vault's unallocated balance by an
         // explicit allocation, so `settle` (called on every swap / liquidity change) never touches the shared
         // RewarderGlobalVault.
         reward_budget: u128,

@@ -42,6 +42,8 @@ module integrate::expect_swap {
     /// Simulates a swap of `amount` on `pool` without changing state (`a2b`: direction, `by_amount_in`: whether
     /// `amount` is the input or the output). `is_exceed` is set when the pool runs out of liquidity first, or when
     /// the quote needs more than `MAX_SWAP_STEPS` steps; the amounts then cover only the part that was walked.
+    /// Sui loads at most 1000 objects per transaction, which on a pool with dense ticks is reached after about 250
+    /// crossed ticks; past that the call aborts, as a swap would.
     public fun expect_swap<CoinTypeA, CoinTypeB>(
         pool: &clmm_pool::pool::Pool<CoinTypeA, CoinTypeB>,
         a2b: bool,

@@ -20,7 +20,7 @@ module integer_mate::i32 {
 
     public fun wrapping_sub(num1: I32, num2: I32): I32 { abort 0 }
 
-    // [YS-14] Overflow-safe subtraction. The previous version negated num2 and called add(),
+    // Overflow-safe subtraction. The previous version negated num2 and called add(),
     // which returns a wrong value (or aborts spuriously) when num2 == MIN, because -MIN wraps to MIN.
     public fun sub(num1: I32, num2: I32): I32 { abort 0 }
 
@@ -32,7 +32,7 @@ module integer_mate::i32 {
 
     public fun abs_u32(v: I32): u32 { abort 0 }
 
-    // [YS-27] Left shift used to wrap silently (e.g. a sign flip for i128 1 << 127); abort when the value does not
+    // Left shift used to wrap silently (e.g. a sign flip for i128 1 << 127); abort when the value does not
     // survive the shift (checked with an arithmetic shift back).
     public fun shl(v: I32, shift: u8): I32 { abort 0 }
 

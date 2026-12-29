@@ -4,7 +4,7 @@ module integer_mate::math_u256 {
 
     public fun div_mod(num: u256, denom: u256): (u256, u256) { abort 0 }
 
-    // [YS-27] `<<` silently drops overflowing bits (the same bug class as an unchecked checked_shlw); abort instead.
+    // `<<` silently drops overflowing bits (the same bug class as an unchecked checked_shlw); abort instead.
     public fun shlw(n: u256): u256 { abort 0 }
 
     public fun shrw(n: u256): u256 { abort 0 }

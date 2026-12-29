@@ -374,22 +374,25 @@ module clmm_pool::position {
     /// The accumulated growth amount
     public fun reward_growth_inside(reward: &PositionReward): u128 { abort 0 }
 
-    /// Sets up display fields for a position with custom metadata.
+    /// Creates the Position display (Display V2) with custom metadata, shares it, and sends its `DisplayCap` to the
+    /// sender. A type has one Display V2, so this works once (`display_registry::EDisplayAlreadyExists` after that);
+    /// later changes go through `sui::display_registry::set` / `unset` with the `DisplayCap`.
     /// The five strings are stored as given: `{...}` placeholders are not checked against Position's fields,
-    /// so a typo renders literally and is corrected with another call or `sui::display::edit`.
-    /// [YS-41] merged with the former variant that hard-coded `image_url` to "{url}" (pass "{url}" for that).
-    /// This function configures how the position will be displayed in the FrostFi interface.
-    /// 
+    /// so a typo renders literally and is corrected with `display_registry::set`.
+    /// merged with the former variant that hard-coded `image_url` to "{url}" (pass "{url}" for that).
+    /// Display V2: Sui no longer allows creating a Display V1 object.
+    ///
     /// # Arguments
     /// * `global_config` - Reference to the global configuration
-    /// * `publisher` - Reference to the package publisher
+    /// * `registry` - The shared `DisplayRegistry` (`0xd`)
+    /// * `publisher` - The package publisher
     /// * `description` - Custom description for the position
     /// * `link` - Custom link to the position in FrostFi app
     /// * `image_url` - Image URL for the position
     /// * `project_url` - URL of the project website
     /// * `creator` - Name of the position creator
     /// * `ctx` - Mutable reference to the transaction context
-    /// 
+    ///
     /// # Details
     /// Sets up the following display fields:
     /// * name - Position name (template: "{name}")
@@ -400,13 +403,16 @@ module clmm_pool::position {
     /// * description - Custom description
     /// * project_url - Custom project website
     /// * creator - Custom creator name
-    /// 
+    ///
     /// # Abort Conditions
+    /// * If the publisher is not this module's (error code: ENotOwner)
     /// * If the package version check fails
-    #[allow(lint(self_transfer))] // admin setup: the Display object goes to the publisher holder
+    /// * If the Position display already exists
+    #[allow(lint(self_transfer))] // admin setup: the DisplayCap goes to the publisher holder
     public fun set_display(
         global_config: &clmm_pool::config::GlobalConfig,
-        publisher: &sui::package::Publisher,
+        registry: &mut sui::display_registry::DisplayRegistry,
+        publisher: &mut sui::package::Publisher,
         description: std::string::String,
         link: std::string::String,
         image_url: std::string::String,

@@ -23,11 +23,11 @@ module integer_mate::i128 {
 
     public fun wrapping_sub(num1: I128, num2: I128): I128 { abort 0 }
     
-    // [YS-14] Overflow-safe subtraction. The previous version negated num2 and called add(),
+    // Overflow-safe subtraction. The previous version negated num2 and called add(),
     // which returns a wrong value (or aborts spuriously) when num2 == MIN, because -MIN wraps to MIN.
     public fun sub(num1: I128, num2: I128): I128 { abort 0 }
 
-    // [YS-14] Overflow detection now compares the signs of the operands and the result directly, which is
+    // Overflow detection now compares the signs of the operands and the result directly, which is
     // correct for num2 == MIN (the previous negate-then-add approach was not).
     public fun overflowing_sub(num1: I128, num2: I128): (I128, bool) { abort 0 }
 
@@ -39,7 +39,7 @@ module integer_mate::i128 {
 
     public fun abs_u128(v: I128): u128 { abort 0 }
 
-    // [YS-27] Left shift used to wrap silently (e.g. a sign flip for i128 1 << 127); abort when the value does not
+    // Left shift used to wrap silently (e.g. a sign flip for i128 1 << 127); abort when the value does not
     // survive the shift (checked with an arithmetic shift back).
     public fun shl(v: I128, shift: u8): I128 { abort 0 }
 

@@ -71,7 +71,7 @@ module clmm_pool::config {
         fee_tiers: sui::vec_map::VecMap<u32, FeeTier>,
         acl: clmm_pool::acl::ACL,
         package_version: u64,
-        // [YS-05] Global, reversible emergency switch. When set, every entry point gated by
+        // Global, reversible emergency switch. When set, every entry point gated by
         // checked_package_version aborts (swaps, liquidity, fee/reward collection, admin calls).
         is_emergency_paused: bool,
     }
@@ -254,10 +254,10 @@ module clmm_pool::config {
     /// emergency fund recovery, which must keep working while the protocol is paused.
     public fun assert_package_version(config: &GlobalConfig) { abort 0 }
 
-    /// [YS-05] Pauses the whole protocol. Requires the EMERGENCY_PAUSE role.
+    /// Pauses the whole protocol. Requires the EMERGENCY_PAUSE role.
     public fun emergency_pause(config: &mut GlobalConfig, ctx: &sui::tx_context::TxContext) { abort 0 }
 
-    /// [YS-05] Lifts the global emergency pause. Requires the EMERGENCY_UNPAUSE role.
+    /// Lifts the global emergency pause. Requires the EMERGENCY_UNPAUSE role.
     public fun emergency_unpause(config: &mut GlobalConfig, ctx: &sui::tx_context::TxContext) { abort 0 }
 
     /// Returns whether the protocol is emergency-paused.
@@ -287,7 +287,7 @@ module clmm_pool::config {
     /// * If the address does not have the fee tier manager role (error code: EFeeTierManagerRole)
     public fun check_fee_tier_manager_role(config: &GlobalConfig, member: address) { abort 0 }
 
-    /// [YS-24] Checks that an address may update per-pool swap fee rates.
+    /// Checks that an address may update per-pool swap fee rates.
     ///
     /// # Abort Conditions
     /// * If the address does not have the fee rate manager role (error code: EFeeRateManagerRole)

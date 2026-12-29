@@ -18,7 +18,7 @@ module integrate::router {
         data: CalculatedRouterSwapResult,
     }
 
-    // [YS-33] Read-only: takes `&Pool` (was `&mut`, which needlessly write-locked two shared pools when called on-chain).
+    // Read-only: takes `&Pool` (was `&mut`, which needlessly write-locked two shared pools when called on-chain).
     /// Quotes a two-hop swap (first `pool_ab`, then `pool_cd`) and emits a `CalculatedRouterSwapResultEvent`.
     /// The pools must be different and the coin leaving the first hop must be the coin entering the second.
     /// A route that cannot be quoted (not enough liquidity on a hop, or an amount above u64) emits a zeroed
@@ -34,7 +34,7 @@ module integrate::router {
 
     public fun check_coin_threshold<CoinTypeA>(coin: &sui::coin::Coin<CoinTypeA>, threshold: u64) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -51,7 +51,7 @@ module integrate::router {
         ctx: &mut TxContext
     ): (sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeB>) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_ab_bc<CoinTypeA, CoinTypeB, CoinTypeC>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -69,7 +69,7 @@ module integrate::router {
         ctx: &mut TxContext
     ): (sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeC>) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_ab_cb<CoinTypeA, CoinTypeB, CoinTypeC>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -87,7 +87,7 @@ module integrate::router {
         ctx: &mut TxContext
     ): (sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeC>) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_ba_bc<CoinTypeA, CoinTypeB, CoinTypeC>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -105,7 +105,7 @@ module integrate::router {
         ctx: &mut TxContext
     ): (sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeC>) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_ba_cb<CoinTypeA, CoinTypeB, CoinTypeC>(
         global_config: &clmm_pool::config::GlobalConfig,

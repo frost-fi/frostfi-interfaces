@@ -60,9 +60,11 @@ module integrate::config_script {
         ctx: &mut TxContext
     ) { abort 0 }
 
+    /// Creates the Position display (Display V2) once; see `position::set_display`.
     public fun set_position_display(
         global_config: &clmm_pool::config::GlobalConfig,
-        publisher: &sui::package::Publisher,
+        registry: &mut sui::display_registry::DisplayRegistry,
+        publisher: &mut sui::package::Publisher,
         description: std::string::String,
         link: std::string::String,
         image_url: std::string::String,

@@ -33,9 +33,9 @@
 #[allow(unused, lint(all))]
 module clmm_pool::acl {
 
-    // [YS-05] Separate roles for the global emergency switch, so a low-latency key can pause while
+    // Separate roles for the global emergency switch, so a low-latency key can pause while
     // unpausing stays with a more trusted signer.
-    // [YS-24] Narrow role for the dynamic-fee service: may only change per-pool swap fee rates.
+    // Narrow role for the dynamic-fee service: may only change per-pool swap fee rates.
 
     /// Structure representing the Access Control List.
     /// Uses a linked table to store address-to-permission mappings.

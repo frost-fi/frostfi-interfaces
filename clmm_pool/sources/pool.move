@@ -280,7 +280,7 @@ module clmm_pool::pool {
         emissions_per_second: u128,
     }
 
-    /// [YS-03] Event emitted when reward budget is allocated to (allocated = true) or returned from a pool.
+    /// Event emitted when reward budget is allocated to (allocated = true) or returned from a pool.
     public struct AllocateRewardEvent has copy, drop, store {
         pool: sui::object::ID,
         rewarder_type: std::type_name::TypeName,
@@ -311,7 +311,7 @@ module clmm_pool::pool {
     /// * `pool` - ID of the pool
     /// * `amount` - Amount of rewards collected
     /// * `token_type` - Reward coin type
-    /// [YS-41] merged with the former CollectRewardEventV2 (the same event was emitted twice per collect)
+    /// merged with the former CollectRewardEventV2 (the same event was emitted twice per collect)
     public struct CollectRewardEvent has copy, drop, store {
         position: sui::object::ID,
         pool: sui::object::ID,
@@ -469,7 +469,7 @@ module clmm_pool::pool {
         ctx: &mut sui::tx_context::TxContext
     ) { abort 0 }
 
-    /// [YS-03] Allocates `amount` of RewardCoinType from the global vault's unallocated balance to this pool's
+    /// Allocates `amount` of RewardCoinType from the global vault's unallocated balance to this pool's
     /// rewarder budget. Works while the pool is paused. Emission for this pool is capped by that budget, so swaps and liquidity changes never need
     /// the shared RewarderGlobalVault. Requires the rewarder manager role.
     public fun allocate_reward<CoinTypeA, CoinTypeB, RewardCoinType>(
@@ -481,7 +481,7 @@ module clmm_pool::pool {
         ctx: &mut sui::tx_context::TxContext
     ) { abort 0 }
 
-    /// [YS-03] Returns `amount` of this pool's unemitted rewarder budget to the global vault's unallocated
+    /// Returns `amount` of this pool's unemitted rewarder budget to the global vault's unallocated
     /// balance. Requires the rewarder manager role. Works while the pool is paused.
     public fun deallocate_reward<CoinTypeA, CoinTypeB, RewardCoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -547,7 +547,7 @@ module clmm_pool::pool {
     /// # Aborts
     /// * If delta_liquidity is zero
     /// * If the pool is paused
-    /// [YS-38] Atomic: takes the required coins from `balance_a` / `balance_b` and returns the unused remainder.
+    /// Atomic: takes the required coins from `balance_a` / `balance_b` and returns the unused remainder.
     /// Aborts with EAmountLimitExceeded if the required amounts exceed `max_amount_a` / `max_amount_b`, and with
     /// EInsufficientInput if the balances do not cover them. (Replaces the former receipt + repay_add_liquidity flow.)
     public fun add_liquidity<CoinTypeA, CoinTypeB>(
@@ -580,9 +580,9 @@ module clmm_pool::pool {
     /// * If amount_in is zero
     /// * If the pool is paused
     /// * If the position is not valid for this pool
-    /// [YS-38] Atomic, like `add_liquidity`: `amount_in` of the fixed coin is used and the other side is computed;
+    /// Atomic, like `add_liquidity`: `amount_in` of the fixed coin is used and the other side is computed;
     /// both sides are bounded by `max_amount_a` / `max_amount_b`.
-    /// [YS-49] `min_liquidity` is the least liquidity the caller accepts for `amount_in`. Quote it at the current
+    /// `min_liquidity` is the least liquidity the caller accepts for `amount_in`. Quote it at the current
     /// price and take off the slippage tolerance. With 0, a price pushed past the range edge turns the add into a
     /// one-sided deposit at that price. Aborts with ELiquidityBelowMinimum.
     public fun add_liquidity_fix_coin<CoinTypeA, CoinTypeB>(
@@ -855,7 +855,7 @@ module clmm_pool::pool {
     public fun collect_fee<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut Pool<CoinTypeA, CoinTypeB>,
-        // [YS-23] `&mut` so that a frozen (immutable) Position cannot be used: with `&Position`, anyone could pass a
+        // `&mut` so that a frozen (immutable) Position cannot be used: with `&Position`, anyone could pass a
         // frozen position read-only and collect its fees / rewards to themselves.
         position: &mut clmm_pool::position::Position,
         update_fee: bool
@@ -915,7 +915,7 @@ module clmm_pool::pool {
     public fun collect_reward<CoinTypeA, CoinTypeB, RewardCoinType>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut Pool<CoinTypeA, CoinTypeB>,
-        // [YS-23] `&mut` so that a frozen (immutable) Position cannot be used: with `&Position`, anyone could pass a
+        // `&mut` so that a frozen (immutable) Position cannot be used: with `&Position`, anyone could pass a
         // frozen position read-only and collect its fees / rewards to themselves.
         position: &mut clmm_pool::position::Position,
         rewarder_vault: &mut clmm_pool::rewarder::RewarderGlobalVault,
@@ -965,7 +965,7 @@ module clmm_pool::pool {
     /// * Global fee growth for token B
     public fun fees_growth_global<CoinTypeA, CoinTypeB>(pool: &Pool<CoinTypeA, CoinTypeB>): (u128, u128) { abort 0 }
 
-    /// [YS-37] Swaps `amount` through the pool in one call: takes the input from `balance_a` (a2b) or `balance_b`
+    /// Swaps `amount` through the pool in one call: takes the input from `balance_a` (a2b) or `balance_b`
     /// (b2a), adds the output to the other balance and returns both. This replaces the former flash swap
     /// (output first, repay later through a hot-potato receipt).
     ///
@@ -991,8 +991,8 @@ module clmm_pool::pool {
         clock: &sui::clock::Clock
     ): (sui::balance::Balance<CoinTypeA>, sui::balance::Balance<CoinTypeB>) { abort 0 }
 
-    /// [YS-37] Same as `swap`, routed through a referral partner: the partner's share of the protocol fee
-    /// (see YS-04) is paid directly to the partner object.
+    /// Same as `swap`, routed through a referral partner: the partner's share of the protocol fee
+    /// is paid directly to the partner object.
     public fun swap_with_partner<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
         pool: &mut Pool<CoinTypeA, CoinTypeB>,
@@ -1234,13 +1234,16 @@ module clmm_pool::pool {
     /// * Reference to the RewarderManager instance associated with the pool
     public fun rewarder_manager<CoinTypeA, CoinTypeB>(pool: &Pool<CoinTypeA, CoinTypeB>): &clmm_pool::rewarder::RewarderManager { abort 0 }
 
-    /// Sets up display metadata for the pool object.
-    /// Creates and configures display information for the pool in the Sui object system,
-    /// including basic pool information and associated resource links.
+    /// Creates the display (Display V2) for one pool type, shares it, and sends its `DisplayCap` to the sender.
+    /// A type has one Display V2, so this works once per `Pool<CoinTypeA, CoinTypeB>`
+    /// (`display_registry::EDisplayAlreadyExists` after that); later changes go through `sui::display_registry::set`
+    /// / `unset` with the `DisplayCap`.
+    /// Display V2: Sui no longer allows creating a Display V1 object.
     ///
     /// # Arguments
     /// * `global_config` - Reference to the global configuration for version checking
-    /// * `publisher` - Reference to the package publisher for display creation
+    /// * `registry` - The shared `DisplayRegistry` (`0xd`)
+    /// * `publisher` - The package publisher
     /// * `name` - Name of the pool to be displayed
     /// * `description` - Detailed description of the pool
     /// * `image_url` - URL of the pool's image representation
@@ -1250,15 +1253,14 @@ module clmm_pool::pool {
     /// * `ctx` - Mutable reference to transaction context
     ///
     /// # Aborts
+    /// * If the publisher is not this module's (error code: ENotOwner)
     /// * If the package version check fails
-    ///
-    /// # Effects
-    /// * Creates a new Display object for the pool
-    /// * Transfers the Display object to the transaction sender
-    #[allow(lint(self_transfer))] // admin setup: the Display object goes to the publisher holder
+    /// * If this pool type's display already exists
+    #[allow(lint(self_transfer))] // admin setup: the DisplayCap goes to the publisher holder
     public fun set_display<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
-        publisher: &sui::package::Publisher,
+        registry: &mut sui::display_registry::DisplayRegistry,
+        publisher: &mut sui::package::Publisher,
         name: std::string::String,
         description: std::string::String,
         image_url: std::string::String,

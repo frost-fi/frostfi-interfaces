@@ -3,7 +3,7 @@
 module integrate::router_with_partner {
     // Error constants
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_with_partner<CoinTypeA, CoinTypeB>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -21,7 +21,7 @@ module integrate::router_with_partner {
         ctx: &mut TxContext
     ): (sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeB>) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_ab_bc_with_partner<CoinTypeA, CoinTypeB, CoinTypeC>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -40,7 +40,7 @@ module integrate::router_with_partner {
         ctx: &mut TxContext
     ): (sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeC>) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_ab_cb_with_partner<CoinTypeA, CoinTypeB, CoinTypeC>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -59,7 +59,7 @@ module integrate::router_with_partner {
         ctx: &mut TxContext
     ): (sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeC>) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_ba_bc_with_partner<CoinTypeA, CoinTypeB, CoinTypeC>(
         global_config: &clmm_pool::config::GlobalConfig,
@@ -78,7 +78,7 @@ module integrate::router_with_partner {
         ctx: &mut TxContext
     ): (sui::coin::Coin<CoinTypeA>, sui::coin::Coin<CoinTypeC>) { abort 0 }
 
-    /// [YS-19] Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
+    /// Slippage-protected entry: `amount_limit` is the minimum output when `by_amount_in`,
     /// otherwise the maximum input.
     public fun swap_ba_cb_with_partner<CoinTypeA, CoinTypeB, CoinTypeC>(
         global_config: &clmm_pool::config::GlobalConfig,
